@@ -80,7 +80,8 @@ export default function App() {
               펼치려면 ::details-content 가 필요한데 구형 브라우저에선 링크가 통째로
               사라지므로, 두 벌을 두고 CSS 로 한쪽만 보인다(display:none 은 접근성 트리에서도 빠진다). */}
           <details className="relative sm:hidden">
-            <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] text-link [&::-webkit-details-marker]:hidden">
+            {/* 모바일에서 언어를 바꾸는 유일한 입구라 터치 영역을 키운다. -my-3 이 헤더의 py-3 을 상쇄해 헤더 높이는 그대로다. */}
+            <summary className="-my-3 flex cursor-pointer list-none items-center gap-1 py-3 text-[13px] text-link [&::-webkit-details-marker]:hidden">
               {languageLabel}
               <span aria-hidden="true">▾</span>
             </summary>
