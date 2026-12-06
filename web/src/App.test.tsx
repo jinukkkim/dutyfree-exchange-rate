@@ -14,6 +14,13 @@ const chinese = [
   { lang: "zh-Hant", title: "韓國免稅店匯率", guide: "了解匯率如何決定 ›", heading: "韓國免稅店使用哪種匯率？", payment: "刷卡時留意結帳幣別", share: "分享" },
 ] as const
 
+// 헤더는 언어 링크를 모바일용(접힌 목록)과 데스크톱용으로 두 벌 갖는다. 둘 다 같은 곳을 가리켜야 한다.
+function expectLangLinks(name: string, href: string) {
+  const links = screen.getAllByRole("link", { name })
+  expect(links).toHaveLength(2)
+  for (const link of links) expect(link).toHaveAttribute("href", href)
+}
+
 test.each(chinese)("$lang 홈에서 중국어 날짜를 표시하고 같은 언어의 가이드로 보낸다", ({ lang, title, guide, share }) => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date("2026-11-10T03:00:00Z"))
@@ -27,7 +34,7 @@ test.each(chinese)("$lang 홈에서 중국어 날짜를 표시하고 같은 언�
   expect(screen.getByText("明天 · 11/11(三)")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: share })).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "1年" })).toBeInTheDocument()
-  expect(screen.getByRole("link", { name: "日本語" })).toHaveAttribute("href", "/ja")
+  expectLangLinks("日本語", "/ja")
   if (lang === "zh-Hans") {
     expect(screen.getAllByText(/^约人民币[\d.]+元$/)).toHaveLength(2)
     expect(screen.queryByText(/^約NT\$/)).not.toBeInTheDocument()
@@ -47,10 +54,9 @@ test.each(chinese)("$lang 가이드의 끝 슬래시를 허용하고 언어를 �
   expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument()
   expect(screen.getByRole("heading", { name: payment })).toBeInTheDocument()
   expect(screen.getByRole("link", { name: /←/ })).toHaveAttribute("href", `/${lang}`)
-  expect(screen.getByRole("link", { name: "日本語" })).toHaveAttribute("href", "/ja/guide")
-  expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/en/guide")
-  expect(screen.getByRole("link", { name: lang === "zh-Hans" ? "繁體中文" : "简体中文" }))
-    .toHaveAttribute("href", `/${lang === "zh-Hans" ? "zh-Hant" : "zh-Hans"}/guide`)
+  expectLangLinks("日本語", "/ja/guide")
+  expectLangLinks("English", "/en/guide")
+  expectLangLinks(lang === "zh-Hans" ? "繁體中文" : "简体中文", `/${lang === "zh-Hans" ? "zh-Hant" : "zh-Hans"}/guide`)
   expect(screen.queryByRole("link", { name: guide })).not.toBeInTheDocument()
   expect(screen.queryByText(/^(人民币|新台幣|港幣)换算参考|^(新台幣|港幣)換算參考/)).not.toBeInTheDocument()
 })
