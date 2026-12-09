@@ -4,39 +4,81 @@ import { Resvg } from "@resvg/resvg-js"
 
 import { formatDayLabel, formatRate, pick, type Lang } from "./src/lib/format"
 import { nextFixingDate } from "./src/lib/freshness"
+import { dayAfter, type Forecast } from "./src/lib/forecast"
 import { appliedOn, nextDay, type Rate } from "./src/lib/rates"
 
 /*
- * 링크 미리보기(og:description, og.png)는 내일 환율 숫자를 말하지 않는다.
- * 미리보기에서 답이 끝나면 아무도 들어오지 않는다. 대신 "확정됐다"는 사실과
- * 지금 적용 중인 숫자만 준다.
+ * 한국어 설명문. 검색 결과 설명(meta description)과 링크 미리보기(og:description)가
+ * 같은 문장을 쓴다. 오늘·내일·모레 값과 등락을 날짜와 함께 말한다.
  *
- * "오늘·내일" 대신 날짜로 쓴다. 카카오톡 등은 미리보기를 캐시하므로, 며칠 뒤에
- * 보여도 참인 문장이어야 한다.
+ * "오늘"은 최신 고시일이다. 설명은 그 고시가 나온 시점에 빌드되고, 검색 결과와
+ * 카카오톡 카드는 며칠 지난 사본일 수 있다. 그래서 어느 값이든 날짜를 같이 적어
+ * 낡아도 거짓이 되지 않게 한다.
+ *
+ * 모레는 세 가지다. 예상(체결 평균으로 계산. 문장에는 Beta 를 따로 적지 않는다), 이미 확정(내일이 주말·휴장이라
+ * 직전 고시가 이어짐), 계산 전(평일 16:20 이전). 계산 전에는 값 대신 시각을 안내하고,
+ * 예상을 못 내는 날(2027 TWAP 이후)에는 모레 문장을 뺀다. 판정은 화면과 같은
+ * lib/forecast.ts 의 dayAfter 를 쓴다. data 커밋마다 재빌드하므로 16:20 쯤 예상이
+ * 기록되면 이 문장도 값이 들어간 것으로 바뀐다.
  */
+const round2 = (n: number) => Math.round(n * 100) / 100
 
-export function ogDescription(rates: Rate[]): string {
+/** 등락 문장 조각. 뒤에 이어지는 말이 있으면 "오르고", 끝이면 "오름". */
+function move(delta: number, more: boolean): string {
+  const size = formatRate(Math.abs(delta))
+  if (delta > 0) return `${size}원 ${more ? "오르고" : "오름"}`
+  if (delta < 0) return `${size}원 ${more ? "내리고" : "내림"}`
+  return more ? "변동 없고" : "변동 없음"
+}
+
+function koDescription(rates: Rate[], forecasts: Forecast[]): string {
   const latest = rates.at(-1)
   if (!latest) throw new Error("og: rates.csv 에 고시가 없음")
-  const fixed = formatDayLabel(latest.fixingDate)
-  const from = formatDayLabel(nextDay(latest.fixingDate))
-  // 고시일 당일에 적용되는 것은 그 전 고시다. 첫 행이면 없으니 문장을 뺀다.
-  const current = appliedOn(rates, latest.fixingDate)
-  const lead = current ? `${fixed} 면세점 환율은 ${formatRate(current.rate)}원입니다. ` : ""
-  return `${lead}${from}부터 적용될 환율은 ${fixed} 08시 고시로 확정됐습니다. 지금 확인하세요.`
+  const today = latest.fixingDate
+  const tomorrow = nextDay(today)
+  const day = (iso: string) => formatDayLabel(iso)
+  // 고시일 당일에 적용되는 것은 그 전 고시다. 첫 행이면 없으니 오늘 값은 뺀다.
+  const current = appliedOn(rates, today)
+  const after = dayAfter(forecasts, rates, today, 0)
+
+  const values = []
+  if (current) values.push(`오늘 ${day(today)} ${formatRate(current.rate)}원`)
+  values.push(`내일 ${day(tomorrow)} ${formatRate(latest.rate)}원`)
+  if (after && after.kind !== "pending") {
+    values.push(`모레 ${day(nextDay(tomorrow))} ${formatRate(after.value)}원`)
+  }
+
+  // 등락은 둘 다 오늘 대비다. 오늘 값이 없으면(첫 고시) 견줄 곳이 없어 뺀다.
+  const changes = []
+  const hasAfter = after !== null && after.kind !== "pending"
+  if (current) {
+    changes.push(`오늘 대비 내일은 ${move(round2(latest.rate - current.rate), hasAfter)}`)
+    if (after && after.kind !== "pending") changes.push(`모레는 ${move(round2(after.value - current.rate), false)}`)
+  }
+  const sentences = [`오늘·내일·모레 면세점 환율을 확인하세요. ${values.join(", ")}.`]
+  if (changes.length) sentences.push(`${changes.join(", ")}.`)
+  if (after?.kind === "pending") sentences.push(`모레는 평일 ${after.at} 이후에 표시됩니다.`)
+  return sentences.join(" ")
+}
+
+export function ogDescription(rates: Rate[], forecasts: Forecast[] = []): string {
+  return koDescription(rates, forecasts)
 }
 
 /*
  * 검색 결과 설명(meta description)과 JS 를 안 돌리는 크롤러용 본문 문장.
  * 네이버는 이 설명을 그대로 보여 주고(2026-11-10 확인), 구글은 렌더된 화면 글자를 쓴다.
  *
- * "오늘·내일"은 검색어와 맞추는 표제일 뿐 어느 숫자도 가리키지 않는다. 숫자에는
- * 날짜를 붙인다. 검색 결과는 하루 이상 지난 사본일 수 있어서, 숫자를 "내일"이라
- * 부르면 다음 날 틀린 문장이 된다.
+ * 한국어는 위의 koDescription 을 그대로 쓴다. 외국어판은 모레를 보여 주지 않으므로
+ * 적용 기간(period)과 등락만 말한다. 숫자에는 날짜를 붙인다 — 검색 결과는 하루 이상
+ * 지난 사본일 수 있어서, 숫자를 "내일"이라고만 부르면 다음 날 틀린 문장이 된다.
+ *
+ * 한국어 문구의 "모레"는 2027-01 TWAP 전환 때 예상을 내리면(lib/forecast.ts MAR_UNTIL)
+ * 모레 값·등락 문장은 저절로 빠진다(dayAfter 가 null). 표제 "오늘·내일·모레"는 손으로 고친다.
  *
  * "08시"는 쓰지 않는다. 값은 보통 새벽에 반영되어 아직 안 온 시각이 되기 때문이다.
  */
-export function searchDescription(rates: Rate[], lang: Lang = "ko"): string {
+export function searchDescription(rates: Rate[], lang: Lang = "ko", forecasts: Forecast[] = []): string {
   const latest = rates.at(-1)
   if (!latest) throw new Error("og: rates.csv 에 고시가 없음")
 
@@ -76,7 +118,7 @@ export function searchDescription(rates: Rate[], lang: Lang = "ko"): string {
   const fixed = day(latest.fixingDate).split("(")[0].trim()
   const rate = formatRate(latest.rate)
   return t(
-    `오늘·내일 면세점 환율. ${period} 1달러 ${rate}원${comparison}. ${fixed} 고시로 확정.`,
+    koDescription(rates, forecasts),
     `Korea duty free exchange rate. ${period} 1 USD = ${rate} KRW${comparison}. Published ${fixed}.`,
     `韓国免税店の為替レート。${period} 1ドル = ${rate}ウォン${comparison}。${fixed}公表。`,
     `韩国免税店汇率。${period} 1美元 = ${rate}韩元${comparison}。${fixed}公布。`,

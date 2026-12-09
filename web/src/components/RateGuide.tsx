@@ -12,7 +12,7 @@ export default function RateGuide() {
     <article className="px-4 pb-16 pt-10 text-slate-700">
       <p className="text-sm">
         <a href="/" className="text-slate-500 underline underline-offset-2">
-          ← 오늘·내일 환율로 돌아가기
+          ← 오늘·내일·모레 환율로 돌아가기
         </a>
       </p>
 
@@ -101,8 +101,11 @@ export default function RateGuide() {
           그것입니다. 예측이 아니라 이미 발표된 사실입니다.
         </p>
         <p className="mt-3">
-          반대로 <strong>모레</strong> 값은 내일 아침 고시를 기다려야 알 수
-          있습니다.
+          반대로 <strong>모레</strong> 값은 내일 아침 고시를 기다려야 정식으로
+          알 수 있습니다. 그래서 이 사이트는 모레 값을 확정이라 부르지 않고,
+          직접 계산한 <strong>예상값(Beta)</strong>으로 따로 보여 줍니다. 모레에도
+          이미 나온 고시가 이어지는 날(금·토요일 등)에는 확정값이라 Beta를 붙이지
+          않습니다.
         </p>
       </Section>
 
@@ -149,6 +152,10 @@ export default function RateGuide() {
           대신 <strong>시간가중평균환율(TWAP)</strong> 방식으로 산출됩니다. 외환시장이
           24시간 운영으로 바뀌면서 09:00~15:30 거래만으로 기준을 잡는 것이 맞지
           않게 됐기 때문입니다. 아침 8시 고시와 전일 적용 규칙은 그대로입니다.
+        </p>
+        <p className="mt-3">
+          모레 예상도 새 방식에 맞춰 다시 검증하기 전까지는 화면에서 내릴 수
+          있습니다.
         </p>
       </Section>
 

@@ -6,22 +6,25 @@ import subsetFont from "subset-font"
 import { defineConfig, type Plugin } from "vite"
 
 import { ogDescription, renderOgImage, searchDescription } from "./og"
+import { parseForecasts } from "./src/lib/forecast"
 import { parseRates } from "./src/lib/rates"
 
 const readRates = () =>
   parseRates(readFileSync(new URL("../data/rates.csv", import.meta.url), "utf8"))
+const readForecasts = () =>
+  parseForecasts(readFileSync(new URL("../data/forecast.csv", import.meta.url), "utf8"))
 
 /**
  * 최신 고시를 index.html 에 문장으로 박는다. 네이버 크롤러는 JS 를 거의
- * 돌리지 않아서, 이게 없으면 검색 결과에 숫자가 안 나온다. 링크 미리보기는
- * 일부러 다음 적용 환율을 숨기므로 이 문장 대신 og.ts 의 문장을 쓴다.
+ * 돌리지 않아서, 이게 없으면 검색 결과에 숫자가 안 나온다. 링크 미리보기도
+ * 같은 문장이다(og.ts).
  * Vercel 이 data 커밋마다 재빌드하므로 문장은 최신 고시와 함께 갱신된다.
  */
 function latestFixing(): Plugin {
   return {
     name: "latest-fixing",
     transformIndexHtml(html) {
-      return html.replaceAll("%LATEST_FIXING%", searchDescription(readRates()))
+      return html.replaceAll("%LATEST_FIXING%", searchDescription(readRates(), "ko", readForecasts()))
     },
   }
 }
@@ -37,7 +40,7 @@ function ogPreview(): Plugin {
     transformIndexHtml(html) {
       const rates = readRates()
       return html
-        .replaceAll("%OG_DESCRIPTION%", ogDescription(rates))
+        .replaceAll("%OG_DESCRIPTION%", ogDescription(rates, readForecasts()))
         .replaceAll("%OG_VERSION%", rates.at(-1)?.fixingDate ?? "")
     },
     generateBundle() {

@@ -1,25 +1,68 @@
 import { ogDescription, searchDescription } from "./og"
+import { parseForecasts } from "./src/lib/forecast"
 import { parseRates } from "./src/lib/rates"
 
 const csv = (...rows: string[]) =>
   ["fix_date,rate,method,source,collected_at", ...rows.map((r) => `${r},MAR,smbs,x`)].join("\n")
 
-test("지금 적용 중인 환율과 확정 사실만 말하고, 다음 적용 환율 숫자는 숨긴다", () => {
-  const rates = parseRates(csv("2026-11-03,1341", "2026-11-04,1341.2"))
-  const text = ogDescription(rates)
-  expect(text).toBe(
-    "11/4(수) 면세점 환율은 1,341.00원입니다. " +
-      "11/5(목)부터 적용될 환율은 11/4(수) 08시 고시로 확정됐습니다. 지금 확인하세요.",
+const fcsv = (...rows: string[]) => ["trade_date,forecast,bars,computed_at", ...rows.map((r) => `${r},78,x`)].join("\n")
+const LEAD = "오늘·내일·모레 면세점 환율을 확인하세요. "
+
+test("예상이 있으면 오늘·내일·모레 값과 등락을 날짜와 함께 말한다", () => {
+  const rates = parseRates(csv("2026-12-09,1316.8", "2026-12-10,1320"))
+  expect(ogDescription(rates, parseForecasts(fcsv("2026-12-10,1322.46")))).toBe(
+    LEAD +
+      "오늘 12/10(목) 1,316.80원, 내일 12/11(금) 1,320.00원, 모레 12/12(토) 1,322.46원. " +
+      "오늘 대비 내일은 3.20원 오르고, 모레는 5.66원 오름.",
   )
-  expect(text).not.toContain("1,341.20")
 })
 
-test("금요일 고시는 토요일부터 적용된다고 쓴다", () => {
-  const rates = parseRates(csv("2026-11-05,1350", "2026-11-06,1360"))
-  expect(ogDescription(rates)).toContain("11/7(토)부터 적용될 환율은 11/6(금) 08시 고시로")
+test("링크 미리보기와 검색 설명은 같은 문장이다", () => {
+  const rates = parseRates(csv("2026-12-09,1316.8", "2026-12-10,1320"))
+  const forecasts = parseForecasts(fcsv("2026-12-10,1322.46"))
+  expect(ogDescription(rates, forecasts)).toBe(searchDescription(rates, "ko", forecasts))
 })
 
-const search = (...rows: string[]) => searchDescription(parseRates(csv(...rows)))
+test("내일이 내리면 내리고로 잇고 모레도 오늘 대비로 쓴다", () => {
+  const rates = parseRates(csv("2026-12-09,1320", "2026-12-10,1316.8"))
+  expect(ogDescription(rates, parseForecasts(fcsv("2026-12-10,1315")))).toContain(
+    "오늘 대비 내일은 3.20원 내리고, 모레는 5.00원 내림.",
+  )
+})
+
+test("계산 전에는 모레 값 대신 표시 시각을 안내한다", () => {
+  const rates = parseRates(csv("2026-12-09,1316.8", "2026-12-10,1320"))
+  expect(ogDescription(rates)).toBe(
+    LEAD +
+      "오늘 12/10(목) 1,316.80원, 내일 12/11(금) 1,320.00원. 오늘 대비 내일은 3.20원 오름. " +
+      "모레는 평일 16:20 이후에 표시됩니다.",
+  )
+})
+
+test("금요일 고시는 모레도 이미 정해져 있어 내일과 같은 값·등락이다", () => {
+  const rates = parseRates(csv("2026-12-10,1316.8", "2026-12-11,1320"))
+  expect(ogDescription(rates)).toBe(
+    LEAD +
+      "오늘 12/11(금) 1,316.80원, 내일 12/12(토) 1,320.00원, 모레 12/13(일) 1,320.00원. " +
+      "오늘 대비 내일은 3.20원 오르고, 모레는 3.20원 오름.",
+  )
+})
+
+test("값이 같으면 변동 없음이라고 쓴다", () => {
+  const rates = parseRates(csv("2026-12-09,1320", "2026-12-10,1320"))
+  expect(ogDescription(rates)).toContain("오늘 대비 내일은 변동 없음.")
+})
+
+test("비교할 이전 고시가 없으면 오늘 값과 비교 없이 쓴다", () => {
+  expect(ogDescription(parseRates(csv("2026-12-10,1355.7")))).toBe(
+    LEAD + "내일 12/11(금) 1,355.70원. 모레는 평일 16:20 이후에 표시됩니다.",
+  )
+})
+
+test("TWAP 전환 뒤에 걸리는 모레는 예상을 내지 않으므로 모레 값·안내를 뺀다", () => {
+  const text = ogDescription(parseRates(csv("2099-01-01,1300")))
+  expect(text).toBe(LEAD + "내일 1/2(금) 1,300.00원.")
+})
 
 test.each([
   { lang: "zh-Hans", name: "韩国免税店汇率", unit: "韩元", published: "公布", down: "下降", flat: "持平" },
@@ -51,32 +94,4 @@ test("일본어 검색 설명도 날짜·환율·등락을 말한다", () => {
   )
   expect(ja("2026-11-05,1340.7", "2026-11-06,1342")).toContain("11/7(土)〜11/9(月) 1ドル = 1,342.00ウォン")
   expect(ja("2026-11-09,1357.9", "2026-11-10,1357.9")).toContain("11/10(火)の1,357.90ウォンから変動なし")
-})
-
-test("검색 설명은 다음 적용 환율과 등락을 날짜와 함께 말한다", () => {
-  expect(search("2026-11-09,1357.9", "2026-11-10,1355.7")).toBe(
-    "오늘·내일 면세점 환율. 11/11(수) 1달러 1,355.70원, 11/10(화) 1,357.90원보다 2.20원 내림. 11/10 고시로 확정.",
-  )
-})
-
-test("금요일 고시는 다음 고시일까지의 적용 기간과 오름을 쓴다", () => {
-  expect(search("2026-11-05,1340.7", "2026-11-06,1342")).toBe(
-    "오늘·내일 면세점 환율. 11/7(토)~11/9(월) 1달러 1,342.00원, 11/6(금) 1,340.70원보다 1.30원 오름. 11/6 고시로 확정.",
-  )
-})
-
-test("값이 같으면 변동 없음이라고 쓴다", () => {
-  expect(search("2026-11-09,1357.9", "2026-11-10,1357.9")).toBe(
-    "오늘·내일 면세점 환율. 11/11(수) 1달러 1,357.90원, 11/10(화) 1,357.90원에서 변동 없음. 11/10 고시로 확정.",
-  )
-})
-
-test("비교할 이전 고시가 없으면 비교 없이 쓴다", () => {
-  expect(search("2026-11-10,1355.7")).toBe(
-    "오늘·내일 면세점 환율. 11/11(수) 1달러 1,355.70원. 11/10 고시로 확정.",
-  )
-})
-
-test("휴장일 목록을 벗어나 다음 고시일을 모르면 기간 없이 적용 시작일만 쓴다", () => {
-  expect(search("2099-01-02,1300")).toContain("1/3(토) 1달러 1,300.00원")
 })

@@ -143,3 +143,11 @@ test.each(["/", "/en/guide", "/ja/guide", "/zh-Hans/guide", "/zh-Hant/guide"])("
   expect(screen.queryByRole("table", { name: "면세점 기준환율(국산품용) 변경 이력" })).not.toBeInTheDocument()
   expect(screen.queryByRole("img", { name: "면세점 기준환율(국산품용) 변경 추이" })).not.toBeInTheDocument()
 })
+
+test("한국어 가이드는 모레를 계산한 예상값(Beta)이라 부르고 더는 모르는 값이라 하지 않는다", () => {
+  window.history.replaceState({}, "", "/guide")
+  render(<App />)
+
+  expect(screen.getByText(/예상값\(Beta\)/)).toBeInTheDocument()
+  expect(screen.queryByText(/내일 아침 고시를 기다려야 알 수 있습니다/)).not.toBeInTheDocument()
+})
