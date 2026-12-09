@@ -317,10 +317,16 @@ def test_forecast_failure_is_a_warning_not_an_error(tmp_path, monkeypatch, capsy
     assert "WARN forecast unavailable" in capsys.readouterr().err
 
 
-def test_corrupt_forecast_csv_is_left_alone(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize(
+    "broken",
+    ["not-a-date,x,y,z\n", "2026-09-18,1311.0\n", "\x00bad\n"],
+    ids=["bad-values", "missing-columns", "nul-byte"],
+)
+def test_corrupt_forecast_csv_is_left_alone(tmp_path, monkeypatch, capsys, broken):
     path = tmp_path / "forecast.csv"
-    path.write_text("trade_date,forecast,bars,computed_at\nnot-a-date,x,y,z\n", encoding="utf-8")
+    text = "trade_date,forecast,bars,computed_at\n" + broken
+    path.write_text(text, encoding="utf-8")
     monkeypatch.setattr(collect, "FORECAST_PATH", path)
     assert collect.fetch_forecast(_forecast_client(_day_payload(TODAY))(), TODAY, AFTER, {TODAY}) is None
     assert "WARN forecast unavailable" in capsys.readouterr().err
-    assert "not-a-date" in path.read_text(encoding="utf-8")
+    assert path.read_text(encoding="utf-8") == text

@@ -180,7 +180,7 @@ def fetch_forecast(
         response = client.get(forecast.URL, headers=HEADERS)
         response.raise_for_status()
         return forecast.window_mean(response.json(), today)
-    except (httpx.HTTPError, ValueError, OSError, KeyError, forecast.ForecastError) as exc:
+    except (httpx.HTTPError, ValueError, TypeError, OSError, KeyError, csv.Error, forecast.ForecastError) as exc:
         # 손상된 forecast.csv 도 여기서 걸러 본 수집을 막지 않는다. 덮어쓰지 않는다.
         print(f"WARN forecast unavailable: {exc}", file=sys.stderr)
         return None
