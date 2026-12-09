@@ -1,6 +1,7 @@
 import { Fragment } from "react"
 
 import { formatDayLabel, formatRate } from "../lib/format"
+import type { DayAfter } from "../lib/forecast"
 import { nextDay } from "../lib/rates"
 
 const NUMBER = "font-semibold leading-none tracking-[-0.035em] tabular-nums"
@@ -26,7 +27,8 @@ function Pill({ delta, className }: { delta: number; className: string }) {
 }
 
 /**
- * 오늘 · 내일 · 모레(예상). 한국어판에서 모레 예상이 있을 때만 쓴다.
+ * 오늘 · 내일 · 모레. 한국어판에서 모레를 보여줄 수 있을 때만 쓴다.
+ * 모레는 예상(Beta), 계산 전(시각 안내), 이미 확정(주말·휴장 앞) 중 하나다.
  *
  * 한 줄 세 칸은 폭이 약 830px 이라 lg(1024) 부터다. 그보다 좁으면 세로 목록이다 —
  * 모바일 폭에서는 세 숫자가 가로로 들어가지 않는다. 두 벌을 두고 CSS 로 한쪽만
@@ -37,41 +39,61 @@ export default function ForecastRow({
   today,
   todayRate,
   tomorrowRate,
-  forecast,
+  dayAfter,
 }: {
   today: string
   todayRate: number
   tomorrowRate: number
-  forecast: number
+  dayAfter: DayAfter
 }) {
   const tomorrow = nextDay(today)
   const rows = [
     { name: "오늘", iso: today, rate: todayRate, delta: null, beta: false },
     { name: "내일", iso: tomorrow, rate: tomorrowRate, delta: diff(tomorrowRate, todayRate), beta: false },
-    { name: "모레", iso: nextDay(tomorrow), rate: forecast, delta: diff(forecast, tomorrowRate), beta: true },
+    {
+      name: "모레",
+      iso: nextDay(tomorrow),
+      rate: dayAfter.kind === "pending" ? null : dayAfter.value,
+      delta: dayAfter.kind === "pending" ? null : diff(dayAfter.value, tomorrowRate),
+      beta: dayAfter.kind !== "confirmed",
+    },
   ]
+  const wait = dayAfter.kind === "pending" ? (dayAfter.late ? "곧 표시됩니다" : `${dayAfter.at}에 표시됩니다`) : ""
 
   return (
     <>
       <div className="mx-auto hidden max-w-page items-start justify-center gap-5 lg:flex">
         {rows.map((row) => (
           <Fragment key={row.name}>
-            {row.delta !== null && (
+            {row.name !== "오늘" && (
               <div className="flex shrink-0 flex-col items-center gap-2.5 pt-5">
                 <svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true">
                   <path d="M0 6 H25 M20 1.5 L27 6 L20 10.5" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-muted" />
                 </svg>
-                <Pill delta={row.delta} className="px-3.5 py-1.5 text-[17px]" />
+                {/* 계산 전에는 등락이 없어 칩만 비운다. 화살표와 자리는 값이 있을 때와 같다. */}
+                {row.delta !== null && <Pill delta={row.delta} className="px-3.5 py-1.5 text-[17px]" />}
               </div>
             )}
             <div>
               <div className="whitespace-nowrap text-[17px] tracking-[-0.01em] text-muted">
-                {`${row.name} · ${formatDayLabel(row.iso)}`}
-                {row.beta && BETA}
+                {/* Beta 는 날짜 바로 위 가운데에 띄운다. 흐름 밖이라 칸 폭에 안 들어가고, 중심선 위에 얹혀
+                    날짜·값 중심이 항상 같다. */}
+                <span className="relative">
+                  {`${row.name} · ${formatDayLabel(row.iso)}`}
+                  {row.beta && (
+                    <span className="absolute bottom-full left-1/2 mb-px -translate-x-1/2 text-[11px] font-semibold leading-none tracking-[0.04em] text-muted">
+                      Beta
+                    </span>
+                  )}
+                </span>
               </div>
-              <div className={`mt-2.5 ${NUMBER} ${row.beta ? "text-[40px]" : "text-[44px]"}`}>
-                {formatRate(row.rate)}
-              </div>
+              {row.rate === null ? (
+                <div className="mt-2.5 text-[17px] leading-[40px] text-muted">{wait}</div>
+              ) : (
+                <div className={`mt-2.5 ${NUMBER} ${row.beta ? "text-[40px]" : "text-[44px]"}`}>
+                  {formatRate(row.rate)}
+                </div>
+              )}
             </div>
           </Fragment>
         ))}
@@ -89,7 +111,11 @@ export default function ForecastRow({
             </div>
             <div className="flex items-center gap-2.5">
               {row.delta !== null && <Pill delta={row.delta} className="px-2.5 py-[3px] text-[13px]" />}
-              <span className={`text-[34px] ${NUMBER}`}>{formatRate(row.rate)}</span>
+              {row.rate === null ? (
+                <span className="text-[15px] text-muted">{wait}</span>
+              ) : (
+                <span className={`text-[34px] ${NUMBER}`}>{formatRate(row.rate)}</span>
+              )}
             </div>
           </div>
         ))}

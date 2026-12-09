@@ -9,7 +9,7 @@ import Footer from "./components/Footer"
 import RateChart from "./components/RateChart"
 import RateGuide, { RateGuideEn, RateGuideJa, RateGuideZh } from "./components/RateGuide"
 import TodayTomorrow from "./components/TodayTomorrow"
-import { dayAfterForecast, parseForecasts } from "./lib/forecast"
+import { dayAfter, parseForecasts } from "./lib/forecast"
 import { pick, type Lang } from "./lib/format"
 import { latestConversions, latestYen, parseRates, type Conversion } from "./lib/rates"
 
@@ -26,6 +26,20 @@ function todayKst(): string {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date())
+}
+
+/** KST 자정부터 흐른 분. 계산 전 안내가 시각을 지났는지 가린다. */
+function minutesKst(): number {
+  const [hour, minute] = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Seoul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  })
+    .format(new Date())
+    .split(":")
+    .map(Number)
+  return hour * 60 + minute
 }
 
 const LANGS: { code: Lang; prefix: string; label: string }[] = [
@@ -53,8 +67,9 @@ export default function App() {
   // lang="ko" 인 index.html 을 받으므로, 스크린리더·번역기가 본문을 한국어로 읽지 않게 맞춘다.
   document.documentElement.lang = lang
   const isGuide = route.replace(/^\/(en|ja|zh-Hans|zh-Hant)(?=\/|$)/, "") === "/guide"
-  // 모레 예상은 한국어 홈에만 둔다. 다른 언어판의 문구는 따로 정해야 한다.
-  const forecast = lang === "ko" && !isGuide ? dayAfterForecast(forecasts, rates, today) : null
+  // 모레는 한국어 홈에만 둔다. 다른 언어판의 문구는 따로 정해야 한다.
+  const tomorrowAfter = lang === "ko" && !isGuide ? dayAfter(forecasts, rates, today, minutesKst()) : null
+  const forecast = tomorrowAfter?.kind === "forecast" ? tomorrowAfter.value : null
   // 가이드에는 환산할 숫자가 없으니 푸터의 환산 안내도 뺀다.
   const yen = lang === "ja" && !isGuide ? latestYen(jpyCsv, today) : null
   const currencies = lang === "zh-Hans" ? ["CNY"] : lang === "zh-Hant" ? ["TWD", "HKD"] : []
@@ -115,13 +130,13 @@ export default function App() {
           </div>
         ) : (
           <>
-            <TodayTomorrow rates={rates} today={today} lang={lang} conversions={conversions} forecast={forecast} />
+            <TodayTomorrow rates={rates} today={today} lang={lang} conversions={conversions} dayAfter={tomorrowAfter} />
             <RateChart rates={rates} today={today} lang={lang} forecast={forecast} />
           </>
         )}
       </main>
 
-      <Footer latestFixingDate={rates.at(-1)?.fixingDate} lang={lang} conversions={conversions} forecastShown={forecast !== null} />
+      <Footer latestFixingDate={rates.at(-1)?.fixingDate} lang={lang} conversions={conversions} forecastShown={tomorrowAfter !== null && tomorrowAfter.kind !== "confirmed"} />
 
       {/* 운영 확인용 방문자 집계. 프로덕션에서만 전송하고 dev 에선 no-op 이다.
           경로가 진짜 URL 이라 /guide 가 제 몫으로 잡힌다. */}
