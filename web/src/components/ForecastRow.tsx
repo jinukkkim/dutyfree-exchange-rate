@@ -1,0 +1,99 @@
+import { Fragment } from "react"
+
+import { formatDayLabel, formatRate } from "../lib/format"
+import { nextDay } from "../lib/rates"
+
+const NUMBER = "font-semibold leading-none tracking-[-0.035em] tabular-nums"
+
+/** 확정이 아니라 시험 중인 값이라는 표시. 확정 숫자보다 눈에 띄지 않게 회색 글자만 쓴다. */
+const BETA = (
+  <span className="ml-1.5 align-middle text-[11px] font-semibold tracking-[0.04em] text-muted">
+    Beta
+  </span>
+)
+
+/** 소수 둘째 자리로 맞춘 차이. 부동소수점 잡음(1e-13)이 "▲ 0.00" 으로 새지 않게 한다. */
+const diff = (a: number, b: number) => Math.round((a - b) * 100) / 100
+
+function Pill({ delta, className }: { delta: number; className: string }) {
+  const tone =
+    delta > 0 ? "bg-upTint text-up" : delta < 0 ? "bg-downTint text-down" : "bg-flatTint text-muted"
+  return (
+    <span className={`inline-block whitespace-nowrap rounded-full font-semibold tabular-nums ${tone} ${className}`}>
+      {`${delta > 0 ? "▲ " : delta < 0 ? "▼ " : ""}${formatRate(Math.abs(delta))}`}
+    </span>
+  )
+}
+
+/**
+ * 오늘 · 내일 · 모레(예상). 한국어판에서 모레 예상이 있을 때만 쓴다.
+ *
+ * 한 줄 세 칸은 폭이 약 830px 이라 lg(1024) 부터다. 그보다 좁으면 세로 목록이다 —
+ * 모바일 폭에서는 세 숫자가 가로로 들어가지 않는다. 두 벌을 두고 CSS 로 한쪽만
+ * 보이게 하는 것은 헤더의 언어 링크와 같은 방식이다(display:none 은 접근성 트리에서도 빠진다).
+ * 모레 숫자 색은 오늘·내일과 같다. 구분은 Beta 글자와 크기가 한다.
+ */
+export default function ForecastRow({
+  today,
+  todayRate,
+  tomorrowRate,
+  forecast,
+}: {
+  today: string
+  todayRate: number
+  tomorrowRate: number
+  forecast: number
+}) {
+  const tomorrow = nextDay(today)
+  const rows = [
+    { name: "오늘", iso: today, rate: todayRate, delta: null, beta: false },
+    { name: "내일", iso: tomorrow, rate: tomorrowRate, delta: diff(tomorrowRate, todayRate), beta: false },
+    { name: "모레", iso: nextDay(tomorrow), rate: forecast, delta: diff(forecast, tomorrowRate), beta: true },
+  ]
+
+  return (
+    <>
+      <div className="mx-auto hidden max-w-page items-start justify-center gap-5 lg:flex">
+        {rows.map((row) => (
+          <Fragment key={row.name}>
+            {row.delta !== null && (
+              <div className="flex shrink-0 flex-col items-center gap-2.5 pt-5">
+                <svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true">
+                  <path d="M0 6 H25 M20 1.5 L27 6 L20 10.5" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-muted" />
+                </svg>
+                <Pill delta={row.delta} className="px-3.5 py-1.5 text-[17px]" />
+              </div>
+            )}
+            <div>
+              <div className="whitespace-nowrap text-[17px] tracking-[-0.01em] text-muted">
+                {`${row.name} · ${formatDayLabel(row.iso)}`}
+                {row.beta && BETA}
+              </div>
+              <div className={`mt-2.5 ${NUMBER} ${row.beta ? "text-[40px]" : "text-[44px]"}`}>
+                {formatRate(row.rate)}
+              </div>
+            </div>
+          </Fragment>
+        ))}
+      </div>
+
+      <div className="mx-auto max-w-sm text-left lg:hidden">
+        {rows.map((row) => (
+          <div key={row.name} className="flex h-[72px] items-center justify-between border-b border-rule last:border-b-0">
+            <div>
+              <div className="text-[15px] font-medium">
+                {row.name}
+                {row.beta && BETA}
+              </div>
+              <div className="mt-0.5 text-[13px] text-muted">{formatDayLabel(row.iso)}</div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              {row.delta !== null && <Pill delta={row.delta} className="px-2.5 py-[3px] text-[13px]" />}
+              <span className={`text-[34px] ${NUMBER}`}>{formatRate(row.rate)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}

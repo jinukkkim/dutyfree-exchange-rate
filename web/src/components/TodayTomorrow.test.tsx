@@ -308,3 +308,41 @@ test("휴장일 목록 밖의 일요일에는 \"내일까지\"를 약속하지 �
   expect(screen.getAllByText("1,352.00")).toHaveLength(2)
   expect(screen.queryByText(/적용됩니다/)).not.toBeInTheDocument()
 })
+
+const FORECAST_RATES = parseRates(`fix_date,rate,method,source,collected_at
+2026-12-08,1315.2,MAR,smbs,2026-12-08T00:00:00+09:00
+2026-12-09,1316.8,MAR,smbs,2026-12-09T00:00:00+09:00
+`)
+
+test("모레 예상이 있으면 오늘·내일·모레를 한 화면에 보여주고 Beta 를 붙인다", () => {
+  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" forecast={1319.26} />)
+
+  // 데스크톱·모바일 두 벌이 DOM 에 있다(CSS 로 한쪽만 보인다).
+  expect(screen.getAllByText("1,319.26")).toHaveLength(2)
+  expect(screen.getByText("모레 · 12/11(금)")).toBeInTheDocument()
+  expect(screen.getAllByText("Beta")).toHaveLength(2)
+  // 등락: 내일은 오늘 대비, 모레는 내일 대비.
+  expect(screen.getAllByText("▲ 1.60")).toHaveLength(2)
+  expect(screen.getAllByText("▲ 2.46")).toHaveLength(2)
+})
+
+test("예상이 내일 확정값보다 낮으면 내림 표시를 쓴다", () => {
+  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" forecast={1315} />)
+
+  expect(screen.getAllByText("▼ 1.80")).toHaveLength(2)
+})
+
+test("모레 예상이 없으면 기존 두 칸 그대로다", () => {
+  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" forecast={null} />)
+
+  expect(screen.queryByText("Beta")).not.toBeInTheDocument()
+  expect(screen.queryByText(/모레/)).not.toBeInTheDocument()
+  expect(screen.getByText("1,316.80")).toBeInTheDocument()
+})
+
+test("내일이 아직 확정이 아니면 예상이 들어와도 숨긴다 — 등락을 견줄 값이 없다", () => {
+  const noToday = parseRates("fix_date,rate,method,source,collected_at\n2026-12-08,1315.2,MAR,smbs,x\n")
+  render(<TodayTomorrow rates={noToday} today="2026-12-09" forecast={1319.26} />)
+
+  expect(screen.queryByText("Beta")).not.toBeInTheDocument()
+})
