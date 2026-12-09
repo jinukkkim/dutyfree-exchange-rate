@@ -103,7 +103,9 @@ export default function RateGuide() {
         <p className="mt-3">
           반대로 <strong>모레</strong> 값은 내일 아침 고시를 기다려야 정식으로
           알 수 있습니다. 그래서 이 사이트는 모레 값을 확정이라 부르지 않고,
-          직접 계산한 <strong>예상값(Beta)</strong>으로 따로 보여 줍니다.
+          직접 계산한 <strong>예상값(Beta)</strong>으로 따로 보여 줍니다. 모레에도
+          이미 나온 고시가 이어지는 날(금·토요일 등)에는 확정값이라 Beta를 붙이지
+          않습니다.
         </p>
       </Section>
 
