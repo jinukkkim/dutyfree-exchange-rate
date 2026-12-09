@@ -76,8 +76,15 @@ export default function ForecastRow({
             )}
             <div>
               <div className="whitespace-nowrap text-[17px] tracking-[-0.01em] text-muted">
-                {`${row.name} · ${formatDayLabel(row.iso)}`}
-                {row.beta && BETA}
+                {/* Beta 는 흐름 밖에 둔다. 폭에 들어가면 날짜 글자만 왼쪽으로 밀려 아래 값과 중심이 어긋난다. */}
+                <span className="relative">
+                  {`${row.name} · ${formatDayLabel(row.iso)}`}
+                  {row.beta && (
+                    <span className="absolute left-full top-1/2 ml-1.5 -translate-y-1/2 text-[11px] font-semibold tracking-[0.04em] text-muted">
+                      Beta
+                    </span>
+                  )}
+                </span>
               </div>
               {row.rate === null ? (
                 <div className="mt-2.5 text-[17px] leading-[40px] text-muted">{wait}</div>
