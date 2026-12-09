@@ -15,7 +15,7 @@ import { appliedOn, nextDay, type Rate } from "./src/lib/rates"
  * 카카오톡 카드는 며칠 지난 사본일 수 있다. 그래서 어느 값이든 날짜를 같이 적어
  * 낡아도 거짓이 되지 않게 한다.
  *
- * 모레는 세 가지다. 예상(Beta, 체결 평균으로 계산), 이미 확정(내일이 주말·휴장이라
+ * 모레는 세 가지다. 예상(체결 평균으로 계산. 문장에는 Beta 를 따로 적지 않는다), 이미 확정(내일이 주말·휴장이라
  * 직전 고시가 이어짐), 계산 전(평일 16:20 이전). 계산 전에는 값 대신 시각을 안내하고,
  * 예상을 못 내는 날(2027 TWAP 이후)에는 모레 문장을 뺀다. 판정은 화면과 같은
  * lib/forecast.ts 의 dayAfter 를 쓴다. data 커밋마다 재빌드하므로 16:20 쯤 예상이
@@ -45,15 +45,15 @@ function koDescription(rates: Rate[], forecasts: Forecast[]): string {
   if (current) values.push(`오늘 ${day(today)} ${formatRate(current.rate)}원`)
   values.push(`내일 ${day(tomorrow)} ${formatRate(latest.rate)}원`)
   if (after && after.kind !== "pending") {
-    values.push(`모레 ${day(nextDay(tomorrow))} ${formatRate(after.value)}원${after.kind === "forecast" ? "(Beta)" : ""}`)
+    values.push(`모레 ${day(nextDay(tomorrow))} ${formatRate(after.value)}원`)
   }
 
+  // 등락은 둘 다 오늘 대비다. 오늘 값이 없으면(첫 고시) 견줄 곳이 없어 뺀다.
   const changes = []
   const hasAfter = after !== null && after.kind !== "pending"
-  if (current) changes.push(`오늘 대비 내일은 ${move(round2(latest.rate - current.rate), hasAfter)}`)
-  if (after && after.kind !== "pending") {
-    const delta = round2(after.value - latest.rate)
-    changes.push(`모레는 ${delta === 0 ? "내일과 같음" : `내일 대비 ${move(delta, false)}`}`)
+  if (current) {
+    changes.push(`오늘 대비 내일은 ${move(round2(latest.rate - current.rate), hasAfter)}`)
+    if (after && after.kind !== "pending") changes.push(`모레는 ${move(round2(after.value - current.rate), false)}`)
   }
   const sentences = [`오늘·내일·모레 면세점 환율을 확인하세요. ${values.join(", ")}.`]
   if (changes.length) sentences.push(`${changes.join(", ")}.`)
