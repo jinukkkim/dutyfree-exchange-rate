@@ -65,12 +65,13 @@ export default function ForecastRow({
       <div className="mx-auto hidden max-w-page items-start justify-center gap-5 lg:flex">
         {rows.map((row) => (
           <Fragment key={row.name}>
-            {row.delta !== null && (
+            {row.name !== "오늘" && (
               <div className="flex shrink-0 flex-col items-center gap-2.5 pt-5">
                 <svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true">
                   <path d="M0 6 H25 M20 1.5 L27 6 L20 10.5" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-muted" />
                 </svg>
-                <Pill delta={row.delta} className="px-3.5 py-1.5 text-[17px]" />
+                {/* 계산 전에는 등락이 없어 칩만 비운다. 화살표와 자리는 값이 있을 때와 같다. */}
+                {row.delta !== null && <Pill delta={row.delta} className="px-3.5 py-1.5 text-[17px]" />}
               </div>
             )}
             <div>

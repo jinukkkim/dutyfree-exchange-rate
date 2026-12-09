@@ -340,6 +340,9 @@ test("계산 전에는 시각을 안내하고, 시각을 지났으면 곧 표시
   )
   expect(screen.getAllByText("16:20에 표시됩니다")).toHaveLength(2)
   expect(screen.getAllByText("Beta")).toHaveLength(2)
+  // 구조는 값이 있을 때와 같다: 데스크톱 화살표 두 개(오늘→내일→모레)는 그대로, 모레 등락 칩만 비어 있다.
+  expect(document.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2)
+  expect(screen.getAllByText(/^▲ /)).toHaveLength(2) // 내일 칩(데스크톱·모바일)뿐
 
   rerender(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={{ kind: "pending", at: "16:20", late: true }} />)
   expect(screen.getAllByText("곧 표시됩니다")).toHaveLength(2)
