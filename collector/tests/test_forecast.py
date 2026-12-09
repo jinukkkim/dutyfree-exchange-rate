@@ -34,11 +34,26 @@ def test_mean_covers_exactly_the_interbank_session():
     assert window_mean(payload(outside + inside), DAY) == (1300.0, 78)
 
 
-def test_missing_closes_are_skipped_but_count_toward_the_minimum():
-    bars = five_minute_bars(DAY, [1300.0] * 70 + [None] * 8)
-    assert window_mean(payload(bars), DAY) == (1300.0, 70)
-    with pytest.raises(ForecastError, match="only 59 bars"):
-        window_mean(payload(five_minute_bars(DAY, [1300.0] * 59 + [None] * 19)), DAY)
+def test_missing_closes_do_not_count_toward_the_minimum():
+    bars = five_minute_bars(DAY, [1300.0] * 75 + [None] * 3)
+    assert window_mean(payload(bars), DAY) == (1300.0, 75)
+    with pytest.raises(ForecastError, match="only 74 bars"):
+        window_mean(payload(five_minute_bars(DAY, [1300.0] * 74 + [None] * 4)), DAY)
+
+
+def test_truncated_response_is_not_recorded():
+    """끝이 잘린 응답(14:30 까지만)으로 낸 평균은 한 번 적히면 고칠 수 없다."""
+    with pytest.raises(ForecastError, match="only 66 bars"):
+        window_mean(payload(five_minute_bars(DAY, [1300.0] * 66)), DAY)
+
+
+@pytest.mark.parametrize("stamp", [1e20, -1e20, float("nan")])
+def test_absurd_timestamp_is_a_forecast_error(stamp):
+    """예외가 새면 main() 까지 올라가 같은 회차의 rates·jpy 수집이 멈춘다."""
+    bad = payload(five_minute_bars(DAY, [1300.0] * 78))
+    bad["chart"]["result"][0]["timestamp"][5] = stamp
+    with pytest.raises(ForecastError, match="unexpected"):
+        window_mean(bad, DAY)
 
 
 @pytest.mark.parametrize("bad", [{}, {"chart": {"result": None}}, {"chart": {"result": []}}, None])

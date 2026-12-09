@@ -4,7 +4,7 @@
 가중평균이다. 체결 내역은 비공개라 같은 구간의 Yahoo `KRW=X` 5분봉 평균으로 대신한다.
 2026-09-17 ~ 12-08 의 56 영업일로 재 봤을 때 평균 오차 1.0원(중앙값 0.28원)이었고,
 오차가 컸던 3건은 모두 한국 휴장일이었다 — 수집기가 휴장일을 거르는 방법은
-collect.record_forecast 에 있다.
+collect.fetch_forecast 에 있다.
 
 실제 고시치는 자정 무렵 올라오므로 이 값은 15:35 부터 약 8시간 먼저 얻는 추정이다.
 저장 단위는 **체결일**이다. 어느 고시일에 대응하는지는 휴장 때문에 달라지므로
@@ -22,8 +22,10 @@ from dfx.validate import MAX_RATE, MIN_RATE
 
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/KRW=X?interval=5m&range=5d"
 OPEN, CLOSE = time(9, 0), time(15, 30)
-# 구간은 5분봉 78개다. 백테스트에서 60개 미만인 날은 없었다.
-MIN_BARS = 60
+# 구간은 5분봉 78개다. 한 번 적은 행은 다시 쓰지 않으므로 끝이 잘린 응답이 그대로
+# 영구 기록이 되지 않게 거의 전부를 요구한다. 최근 59일 중 51일이 78개, 4일이 75~76개였고
+# 68개 이하는 휴장·단축 거래일뿐이었다. 모자란 날은 기록 없이 넘어간다 — 틀린 행보다 낫다.
+MIN_BARS = 75
 
 
 class ForecastError(Exception):
@@ -43,7 +45,7 @@ def window_mean(payload: Any, day: date) -> tuple[float, int]:
             and (at := datetime.fromtimestamp(stamp, KST)).date() == day
             and OPEN <= at.time() < CLOSE
         ]
-    except (KeyError, IndexError, TypeError) as exc:
+    except (KeyError, IndexError, TypeError, ValueError, OverflowError, OSError) as exc:
         raise ForecastError(f"unexpected Yahoo response: {exc!r}") from exc
 
     if len(values) < MIN_BARS:
