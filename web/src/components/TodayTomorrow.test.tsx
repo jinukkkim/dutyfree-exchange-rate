@@ -314,8 +314,10 @@ const FORECAST_RATES = parseRates(`fix_date,rate,method,source,collected_at
 2026-12-09,1316.8,MAR,smbs,2026-12-09T00:00:00+09:00
 `)
 
+const FORECAST = { kind: "forecast", value: 1319.26 } as const
+
 test("모레 예상이 있으면 오늘·내일·모레를 한 화면에 보여주고 Beta 를 붙인다", () => {
-  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" forecast={1319.26} />)
+  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={FORECAST} />)
 
   // 데스크톱·모바일 두 벌이 DOM 에 있다(CSS 로 한쪽만 보인다).
   expect(screen.getAllByText("1,319.26")).toHaveLength(2)
@@ -327,22 +329,45 @@ test("모레 예상이 있으면 오늘·내일·모레를 한 화면에 보여�
 })
 
 test("예상이 내일 확정값보다 낮으면 내림 표시를 쓴다", () => {
-  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" forecast={1315} />)
+  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={{ kind: "forecast", value: 1315 }} />)
 
   expect(screen.getAllByText("▼ 1.80")).toHaveLength(2)
 })
 
-test("모레 예상이 없으면 기존 두 칸 그대로다", () => {
-  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" forecast={null} />)
+test("계산 전에는 시각을 안내하고, 시각을 지났으면 곧 표시된다고 한다", () => {
+  const { rerender } = render(
+    <TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={{ kind: "pending", at: "16:20", late: false }} />,
+  )
+  expect(screen.getAllByText("16:20에 표시됩니다")).toHaveLength(2)
+  expect(screen.getAllByText("Beta")).toHaveLength(2)
+
+  rerender(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={{ kind: "pending", at: "16:20", late: true }} />)
+  expect(screen.getAllByText("곧 표시됩니다")).toHaveLength(2)
+})
+
+test("이미 확정인 모레(주말·휴장 앞)에는 Beta 를 붙이지 않는다", () => {
+  const friday = parseRates(`fix_date,rate,method,source,collected_at
+2026-12-10,1316.8,MAR,smbs,x
+2026-12-11,1320,MAR,smbs,x
+`)
+  render(<TodayTomorrow rates={friday} today="2026-12-11" dayAfter={{ kind: "confirmed", value: 1320 }} />)
+
+  expect(screen.getByText("모레 · 12/13(일)")).toBeInTheDocument()
+  expect(screen.queryByText("Beta")).not.toBeInTheDocument()
+  expect(screen.getAllByText("0.00")).toHaveLength(2)
+})
+
+test("모레가 없으면 기존 두 칸 그대로다", () => {
+  render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={null} />)
 
   expect(screen.queryByText("Beta")).not.toBeInTheDocument()
   expect(screen.queryByText(/모레/)).not.toBeInTheDocument()
   expect(screen.getByText("1,316.80")).toBeInTheDocument()
 })
 
-test("내일이 아직 확정이 아니면 예상이 들어와도 숨긴다 — 등락을 견줄 값이 없다", () => {
+test("내일이 아직 확정이 아니면 모레가 들어와도 숨긴다 — 등락을 견줄 값이 없다", () => {
   const noToday = parseRates("fix_date,rate,method,source,collected_at\n2026-12-08,1315.2,MAR,smbs,x\n")
-  render(<TodayTomorrow rates={noToday} today="2026-12-09" forecast={1319.26} />)
+  render(<TodayTomorrow rates={noToday} today="2026-12-09" dayAfter={FORECAST} />)
 
   expect(screen.queryByText("Beta")).not.toBeInTheDocument()
 })
