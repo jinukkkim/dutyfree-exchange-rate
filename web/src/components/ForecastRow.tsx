@@ -76,12 +76,12 @@ export default function ForecastRow({
             )}
             <div>
               <div className="whitespace-nowrap text-[17px] tracking-[-0.01em] text-muted">
-                {/* Beta 는 날짜 오른쪽 끝 바로 윗줄에 띄운다. 흐름 밖이라 폭에 안 들어가고, 옆에 두면
-                    날짜 글자만 왼쪽으로 밀려 보인다. */}
+                {/* Beta 는 날짜 바로 위 가운데에 띄운다. 흐름 밖이라 칸 폭에 안 들어가고, 중심선 위에 얹혀
+                    날짜·값 중심이 항상 같다. */}
                 <span className="relative">
                   {`${row.name} · ${formatDayLabel(row.iso)}`}
                   {row.beta && (
-                    <span className="absolute bottom-full right-0 text-[11px] font-semibold leading-none tracking-[0.04em] text-muted">
+                    <span className="absolute bottom-full left-1/2 mb-px -translate-x-1/2 text-[11px] font-semibold leading-none tracking-[0.04em] text-muted">
                       Beta
                     </span>
                   )}
