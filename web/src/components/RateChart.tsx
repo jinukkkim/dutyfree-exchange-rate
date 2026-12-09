@@ -92,6 +92,11 @@ export default function RateChart({
     if (showForecast) values.push(forecast - FORECAST_ERROR, forecast + FORECAST_ERROR)
     return { min: Math.min(...values), max: Math.max(...values) }
   }, [visible, showForecast, forecast])
+  // 눈금 끝(min/max)에는 오차 막대 폭이 섞인다. "최저·최고" 라고 읽어 주는 값은
+  // 실제 고시값이어야 하므로 따로 구한다.
+  const actual = visible.map((point) => point.rate)
+  const lowest = Math.min(...actual)
+  const highest = Math.max(...actual)
 
   // 선을 그리려면 점이 둘은 있어야 한다. 다만 섹션을 통째로 지우면 구간 버튼까지
   // 사라져 빠져나갈 길이 없다 — 연휴로 고시가 7일 넘게 비는 해가 실제로 있다
@@ -157,7 +162,9 @@ export default function RateChart({
       ? null
       : hover < visible.length
         ? visible[hover]
-        : { date: nextDay(nextDay(today)), rate: forecast!, method: "MAR", estimate: true }
+        : showForecast && hover === visible.length
+          ? { date: nextDay(nextDay(today)), rate: forecast, method: "MAR", estimate: true }
+          : null
 
   // 오늘 표시는 가장 짧은 구간에만 둔다. 반 년 이상을 펼치면 오른쪽 끝이
   // 곧 현재라, 그 자리에 선을 하나 더 긋는 것이 아무것도 더해 주지 않는다.
@@ -175,11 +182,11 @@ export default function RateChart({
             className="block w-full touch-none"
             role="img"
             aria-label={t(
-              `적용환율 추이, 최저 ${formatRate(min)} 최고 ${formatRate(max)}${showForecast ? `, 모레 예상 ${formatRate(forecast)}` : ""}`,
-              `Duty free rate history, low ${formatRate(min)}, high ${formatRate(max)}`,
-              `免税店レートの推移、最低 ${formatRate(min)}、最高 ${formatRate(max)}`,
-              `免税店汇率走势，最低 ${formatRate(min)}，最高 ${formatRate(max)}`,
-              `免稅店匯率走勢，最低 ${formatRate(min)}，最高 ${formatRate(max)}`,
+              `적용환율 추이, 최저 ${formatRate(lowest)} 최고 ${formatRate(highest)}${showForecast ? `, 모레 예상 ${formatRate(forecast)}` : ""}`,
+              `Duty free rate history, low ${formatRate(lowest)}, high ${formatRate(highest)}`,
+              `免税店レートの推移、最低 ${formatRate(lowest)}、最高 ${formatRate(highest)}`,
+              `免税店汇率走势，最低 ${formatRate(lowest)}，最高 ${formatRate(highest)}`,
+              `免稅店匯率走勢，最低 ${formatRate(lowest)}，最高 ${formatRate(highest)}`,
             )}
             onMouseMove={(event) => pointAt(event.clientX, event.currentTarget)}
             onMouseLeave={() => setHover(null)}

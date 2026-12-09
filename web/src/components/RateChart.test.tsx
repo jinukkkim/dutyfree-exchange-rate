@@ -202,3 +202,22 @@ test("예상이 없으면 표시를 그리지 않는다", () => {
 
   expect(container.querySelector("[data-testid='forecast-marker']")).toBeNull()
 })
+
+test("스크린리더가 읽는 최저·최고에는 오차 막대 폭이 섞이지 않는다", () => {
+  render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} />)
+
+  expect(screen.getByRole("img")).toHaveAccessibleName(/최저 1,345\.30 최고 1,368\.30/)
+})
+
+test("모레 칸을 가리킨 채 구간을 바꿔도 깨지지 않는다", () => {
+  const { container } = render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} />)
+  const svg = container.querySelector("svg")!
+  svg.getBoundingClientRect = () => ({ left: 0, width: 640 }) as DOMRect
+
+  fireEvent.mouseMove(svg, { clientX: 640 })
+  expect(screen.getByTestId("chart-hover-label")).toHaveTextContent("모레 예상")
+
+  fireEvent.click(screen.getByRole("button", { name: "1년" }))
+  fireEvent.mouseMove(svg, { clientX: 640 })
+  expect(screen.queryByText(/null/)).not.toBeInTheDocument()
+})
