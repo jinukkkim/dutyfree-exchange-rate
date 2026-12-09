@@ -17,8 +17,12 @@ from zoneinfo import ZoneInfo
 KST = ZoneInfo("Asia/Seoul")
 
 
+def now_kst() -> datetime:
+    return datetime.now(KST)
+
+
 def today_kst() -> date:
-    return datetime.now(KST).date()
+    return now_kst().date()
 
 
 def fixing_for(fixing_dates: Sequence[date], target: date) -> date | None:

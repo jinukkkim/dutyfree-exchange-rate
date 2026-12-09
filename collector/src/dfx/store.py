@@ -170,3 +170,28 @@ def write_seen(path: Path, seen: dict[date, tuple[float, str]]) -> None:
         for fixing_date in sorted(seen):
             rate, seen_at = seen[fixing_date]
             writer.writerow([fixing_date.isoformat(), f"{rate:g}", seen_at])
+
+
+# 모레 적용환율 예상. 체결일 하나당 한 줄이고, 한번 적은 행은 다시 쓰지 않는다 —
+# 다시 쓰면 "그때 낸 예상" 이 "나중에 고친 예상" 이 되어 정확도 기록의 의미가 사라진다.
+# computed_at 이 실제 고시(자정 무렵)보다 앞서는지가 곧 사전 예상이라는 증거다.
+FORECAST_HEADER = ["trade_date", "forecast", "bars", "computed_at"]
+
+
+def read_forecast(path: Path) -> dict[date, tuple[float, int, str]]:
+    if not path.exists():
+        return {}
+    with path.open(newline="", encoding="utf-8") as handle:
+        return {
+            date.fromisoformat(r["trade_date"]): (float(r["forecast"]), int(r["bars"]), r["computed_at"])
+            for r in csv.DictReader(handle)
+        }
+
+
+def write_forecast(path: Path, rows: dict[date, tuple[float, int, str]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(FORECAST_HEADER)
+        for trade_date in sorted(rows):
+            value, bars, computed_at = rows[trade_date]
+            writer.writerow([trade_date.isoformat(), f"{value:.2f}", bars, computed_at])
