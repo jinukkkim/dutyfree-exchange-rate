@@ -77,7 +77,7 @@ const FOREIGN = {
 const GUIDE_TITLE = "면세점 환율 적용 기준 - 매매기준율·적용환율·기준환율 차이"
 const GUIDE_DESCRIPTION =
   "면세점 결제에 쓰이는 환율은 직전 영업일 08시에 고시된 매매기준율입니다. " +
-  "주말·공휴일 이월, 은행 환율·면세점 기준환율과의 차이, 법적 근거, 모레 환율 계산 방식을 정리했습니다."
+  "주말·공휴일 이월, 은행 환율·면세점 기준환율과의 차이, 법적 근거를 정리했습니다."
 
 type StaticPage = { file: string; path: string; title: string; description: string }
 
