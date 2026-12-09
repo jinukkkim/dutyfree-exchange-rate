@@ -186,3 +186,19 @@ test("hover 하면 차트 위에 그 날의 가격과 날짜를 띄운다", () =
   fireEvent.mouseLeave(svg)
   expect(screen.queryByTestId("chart-hover-label")).toBeNull()
 })
+
+test("모레 예상이 있으면 속 빈 점과 오차 막대를 그리고 다른 구간에서는 뺀다", () => {
+  const { container } = render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} />)
+
+  expect(container.querySelector("[data-testid='forecast-marker']")).toBeTruthy()
+  expect(screen.getByRole("img")).toHaveAccessibleName(/모레 예상 1,370\.00/)
+
+  fireEvent.click(screen.getByRole("button", { name: "1년" }))
+  expect(container.querySelector("[data-testid='forecast-marker']")).toBeNull()
+})
+
+test("예상이 없으면 표시를 그리지 않는다", () => {
+  const { container } = render(<RateChart rates={RATES} today="2026-09-17" />)
+
+  expect(container.querySelector("[data-testid='forecast-marker']")).toBeNull()
+})

@@ -54,31 +54,53 @@ export default function Footer({
   latestFixingDate,
   lang = "ko",
   conversions = [],
+  forecastShown = false,
 }: {
   latestFixingDate?: string
   lang?: Lang
   conversions?: Conversion[]
+  /** 모레 예상이 화면에 있을 때만 그 값의 성격을 밝힌다. */
+  forecastShown?: boolean
 }) {
   const t = pick(lang)
   return (
     <footer className="bg-tint px-6 pb-14 pt-11">
       <p className="mx-auto max-w-page text-xs text-muted">
-        {t("매매기준율: ", "Base rate: ", "基準レート: ", "基准汇率：", "基準匯率：")}
-        <a href={FIXING_URL} className={SOURCE_LINK} {...EXTERNAL}>
-          {t("서울외국환중개 고시", "Seoul Money Brokerage Services", "ソウル外国為替仲介", "首尔外汇经纪（SMBS）", "首爾外匯經紀（SMBS）")}
-        </a>
-        {latestFixingDate &&
-          ` · ${t("최근 고시", "Last published", "最終公表", "最近公布", "最近公布")} ${formatDayLabel(latestFixingDate, lang)}`}
+        {lang === "ko" ? (
+          <>
+            {"매매기준율은 "}
+            <a href={FIXING_URL} className={SOURCE_LINK} {...EXTERNAL}>
+              서울외국환중개 고시
+            </a>
+            {latestFixingDate
+              ? `를 따르며, 최근 고시일은 ${formatDayLabel(latestFixingDate, lang)}입니다.`
+              : "를 따릅니다."}
+          </>
+        ) : (
+          <>
+            {t("", "Base rate: ", "基準レート: ", "基准汇率：", "基準匯率：")}
+            <a href={FIXING_URL} className={SOURCE_LINK} {...EXTERNAL}>
+              {t("", "Seoul Money Brokerage Services", "ソウル外国為替仲介", "首尔外汇经纪（SMBS）", "首爾外匯經紀（SMBS）")}
+            </a>
+            {latestFixingDate &&
+              ` · ${t("", "Last published", "最終公表", "最近公布", "最近公布")} ${formatDayLabel(latestFixingDate, lang)}`}
+          </>
+        )}
       </p>
       <p className="mx-auto mt-1 max-w-page text-xs text-muted">
         {t(
-          "참고용이며, 실제 결제 환율은 결제 시점 면세점 고지를 따릅니다.",
+          "본 사이트의 환율은 참고용이며, 실제 결제 환율은 결제 시점에 면세점이 고지하는 환율을 따릅니다.",
           "For reference only. The rate shown by the duty free shop at checkout is final.",
           "参考情報です。実際の決済レートは、決済時に免税店が表示するレートに従います。",
           "仅供参考，实际结算汇率以付款时免税店公布的汇率为准。",
           "僅供參考，實際結帳匯率以付款時免稅店公布的匯率為準。",
         )}
       </p>
+      {forecastShown && (
+        <p className="mx-auto mt-1 max-w-page text-xs text-muted">
+          모레 환율은 당일 09:00~15:30 시장 거래를 바탕으로 계산한 Beta 값이므로 실제 고시된 환율과 다를 수 있습니다.
+        </p>
+      )}
       {conversions.map((conversion) => {
         const day = formatDayLabel(conversion.fixingDate, lang)
         const rate = formatRate(conversion.krwPerUnit)

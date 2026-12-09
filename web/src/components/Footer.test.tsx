@@ -25,13 +25,29 @@ test("출처가 글자는 그대로 둔 채 링크가 된다", () => {
 test("최근 고시일을 적는다 — 수집이 멈춰도 화면 숫자가 언제 것인지 알 수 있게", () => {
   render(<Footer latestFixingDate="2026-11-06" />)
 
-  expect(screen.getByText(/최근 고시 11\/6\(금\)/)).toBeInTheDocument()
+  expect(screen.getByText(/최근 고시일은 11\/6\(금\)입니다/)).toBeInTheDocument()
+})
+
+test("한국어 푸터는 모든 문장이 약관체로 끝난다", () => {
+  render(<Footer latestFixingDate="2026-11-06" />)
+
+  expect(screen.getByText(/를 따르며, 최근 고시일은/)).toBeInTheDocument()
+  expect(screen.getByText("본 사이트의 환율은 참고용이며, 실제 결제 환율은 결제 시점에 면세점이 고지하는 환율을 따릅니다.")).toBeInTheDocument()
+})
+
+test("모레 예상이 화면에 있을 때만 그 값의 성격을 밝힌다", () => {
+  const { rerender } = render(<Footer />)
+  expect(screen.queryByText(/Beta 값/)).not.toBeInTheDocument()
+
+  rerender(<Footer forecastShown />)
+  expect(screen.getByText(/계산한 Beta 값이므로 실제 고시된 환율과 다를 수 있습니다/)).toBeInTheDocument()
 })
 
 test("고시일을 모르면 그 줄을 비워 두지 않고 뺀다", () => {
   render(<Footer />)
 
   expect(screen.queryByText(/최근 고시/)).not.toBeInTheDocument()
+  expect(screen.getByText(/를 따릅니다\./)).toBeInTheDocument()
 })
 
 test("번체 환산마다 기준일·출처·단위를 밝히고 수수료 제외를 안내한다", () => {

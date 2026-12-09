@@ -1,5 +1,6 @@
 import { formatDayLabel, formatRate, pick, type Lang } from "../lib/format"
 import { isStale } from "../lib/freshness"
+import ForecastRow from "./ForecastRow"
 import InfoTip from "./InfoTip"
 import {
   appliedOn,
@@ -20,11 +21,14 @@ export default function TodayTomorrow({
   today,
   lang = "ko",
   conversions = [],
+  forecast = null,
 }: {
   rates: Rate[]
   today: string
   lang?: Lang
   conversions?: Conversion[]
+  /** 모레 적용환율 예상(한국어판만). 올릴 수 없는 때는 null — lib/forecast.ts 가 판정한다. */
+  forecast?: number | null
 }) {
   const en = lang === "en"
   const t = pick(lang)
@@ -74,6 +78,8 @@ export default function TodayTomorrow({
 
   const delta = tomorrowRate ? tomorrowRate.rate - todayRate.rate : null
   const pending = isTomorrowPending(rates, today)
+  // 등락 기준이 내일 확정값이라 내일이 확정일 때만 올린다.
+  const showForecast = forecast !== null && tomorrowRate !== null
 
   /* 환산 줄의 폭은 열 너비에 포함한다. 높이는 pb-7로 확보해 숫자 위치를 유지한다.
      두 숫자를 같은 참고환율로 나누며 기준일·출처·수수료 제외는 푸터에 적는다. */
@@ -117,7 +123,9 @@ export default function TodayTomorrow({
       )
 
   return (
-    <section className="relative px-6 pt-14 text-center sm:pb-2 sm:pt-20">
+    <section
+      className={`relative px-6 text-center sm:pb-2 sm:pt-20 ${showForecast ? "pt-6" : "pt-14"}`}
+    >
       {/* 한국인에겐 자명한 숫자의 단위와 날짜 기준을 외국인에게만 밝힌다.
           위쪽 여백(pt-14·sm:pt-20) 안에 띄워서 숫자 위치가 한국어판과 같게 한다.
           여백을 바꾸면 높이(h-14·sm:h-20)도 같이 바꾼다. */}
@@ -132,7 +140,18 @@ export default function TodayTomorrow({
         </p>
       )}
 
-      {/* 대기 안내 줄은 흐름 밖이라 아래 링크와 겹치지 않게 자리를 따로 비운다. */}
+      {showForecast && (
+        <ForecastRow
+          today={today}
+          todayRate={todayRate.rate}
+          tomorrowRate={tomorrowRate!.rate}
+          forecast={forecast!}
+        />
+      )}
+
+      {/* 대기 안내 줄은 흐름 밖이라 아래 링크와 겹치지 않게 자리를 따로 비운다.
+          모레 예상이 있으면 ForecastRow 가 이 줄을 대신한다. */}
+      {!showForecast && (
       <div
         className={`mx-auto flex max-w-page items-center justify-center gap-4 sm:gap-10 ${
           pending || conversions.length ? "pb-7" : ""
@@ -226,6 +245,7 @@ export default function TodayTomorrow({
           )}
         </div>
       </div>
+      )}
 
       {periodNote && (
         <p className="mt-4 text-[13px] text-muted sm:text-[14px]">
