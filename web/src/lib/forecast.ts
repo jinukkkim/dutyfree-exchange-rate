@@ -13,6 +13,7 @@ export const FORECAST_ERROR = 1.1
 // 예상의 평균 구간(09:00~15:30)은 2026 년까지의 시장평균환율(MAR) 용이다.
 // 2027-01-01 TWAP 전환 후에는 수집기 구간을 15:57:30~16:02:30 으로 바꾸고
 // 새 오차를 잰 다음에 이 날짜를 올린다. 그 전에는 틀린 예상을 내지 않고 숨긴다.
+// 숨기는 날에는 index.html 제목, og.ts 검색 설명·미리보기 문구, 가이드의 "모레" 문장도 같이 뺀다.
 const MAR_UNTIL = "2027-01-01"
 
 export function parseForecasts(csv: string): Forecast[] {

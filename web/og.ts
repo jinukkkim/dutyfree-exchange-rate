@@ -23,16 +23,19 @@ export function ogDescription(rates: Rate[]): string {
   // 고시일 당일에 적용되는 것은 그 전 고시다. 첫 행이면 없으니 문장을 뺀다.
   const current = appliedOn(rates, latest.fixingDate)
   const lead = current ? `${fixed} 면세점 환율은 ${formatRate(current.rate)}원입니다. ` : ""
-  return `${lead}${from}부터 적용될 환율은 ${fixed} 08시 고시로 확정됐습니다. 지금 확인하세요.`
+  return `${lead}${from}부터 적용될 환율은 ${fixed} 08시 고시로 확정됐습니다. 모레 예상까지 광고 없이 확인하세요.`
 }
 
 /*
  * 검색 결과 설명(meta description)과 JS 를 안 돌리는 크롤러용 본문 문장.
  * 네이버는 이 설명을 그대로 보여 주고(2026-11-10 확인), 구글은 렌더된 화면 글자를 쓴다.
  *
- * "오늘·내일"은 검색어와 맞추는 표제일 뿐 어느 숫자도 가리키지 않는다. 숫자에는
+ * "오늘·내일·모레"는 검색어와 맞추는 표제일 뿐 어느 숫자도 가리키지 않는다. 숫자에는
  * 날짜를 붙인다. 검색 결과는 하루 이상 지난 사본일 수 있어서, 숫자를 "내일"이라
  * 부르면 다음 날 틀린 문장이 된다.
+ *
+ * "광고 없이"와 "모레"(Beta 예상)가 이 사이트의 두 차별점이라 앞쪽 표제에 둔다.
+ * "모레"는 2027-01 TWAP 전환 때 예상을 내리면(lib/forecast.ts MAR_UNTIL) 같이 뺀다.
  *
  * "08시"는 쓰지 않는다. 값은 보통 새벽에 반영되어 아직 안 온 시각이 되기 때문이다.
  */
@@ -76,7 +79,7 @@ export function searchDescription(rates: Rate[], lang: Lang = "ko"): string {
   const fixed = day(latest.fixingDate).split("(")[0].trim()
   const rate = formatRate(latest.rate)
   return t(
-    `오늘·내일 면세점 환율. ${period} 1달러 ${rate}원${comparison}. ${fixed} 고시로 확정.`,
+    `오늘·내일·모레 면세점 환율, 광고 없이. ${period} 1달러 ${rate}원${comparison}. ${fixed} 고시로 확정, 모레는 Beta 예상.`,
     `Korea duty free exchange rate. ${period} 1 USD = ${rate} KRW${comparison}. Published ${fixed}.`,
     `韓国免税店の為替レート。${period} 1ドル = ${rate}ウォン${comparison}。${fixed}公表。`,
     `韩国免税店汇率。${period} 1美元 = ${rate}韩元${comparison}。${fixed}公布。`,
