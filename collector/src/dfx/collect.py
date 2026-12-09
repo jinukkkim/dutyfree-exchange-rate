@@ -23,21 +23,23 @@ import csv
 import os
 import subprocess
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import httpx
 
-from dfx import HEADERS, ecos, reference, smbs, ssgdfs
-from dfx.fixing import KST, fixing_for, today_kst
+from dfx import HEADERS, ecos, forecast, reference, smbs, ssgdfs
+from dfx.fixing import KST, fixing_for, now_kst, today_kst
 from dfx.store import (
     Row,
     method_for,
+    read_forecast,
     read_jpy,
     read_rates,
     read_reference_rates,
     read_seen,
     upsert,
+    write_forecast,
     write_jpy,
     write_rates,
     write_reference_rates,
@@ -50,8 +52,10 @@ RATES_PATH = REPO_ROOT / "data" / "rates.csv"
 ECOS_SEEN_PATH = REPO_ROOT / "data" / "ecos_seen.csv"
 JPY_PATH = REPO_ROOT / "data" / "jpy.csv"
 REFERENCE_PATH = REPO_ROOT / "data" / "reference.csv"
+FORECAST_PATH = REPO_ROOT / "data" / "forecast.csv"
 
 OVERLAP_DAYS = 10
+FORECAST_AFTER = time(15, 35)  # 체결 구간 마감(15:30) 뒤 마지막 봉이 확정될 시간
 STALE_AFTER_DAYS = 7  # 한국 최장 연휴가 설·추석 + 주말로 5일 안팎이다
 TIMEOUT = httpx.Timeout(45.0)
 
@@ -152,9 +156,40 @@ def record_ecos(
     return new
 
 
+def fetch_forecast(
+    client: httpx.Client, today: date, now: datetime, fixing_dates: set[date]
+) -> tuple[float, int] | None:
+    """오늘 체결분으로 낸 모레 예상. 낼 때가 아니거나 실패하면 None.
+
+    ssgdfs·ECOS 와 같은 이유로 실패해도 수집을 막지 않는다. 비공식 소스라 429 나
+    형식 변경이 언제든 있고, 예상이 없어도 사이트는 확정치만으로 정상이다.
+
+    휴장일은 오늘자 고시가 있는지로 가린다. 고시는 영업일 08:00 에만 나오므로 오늘
+    고시가 있으면 오늘은 영업일이다. Yahoo 는 한국 휴장일에도 거래돼서, 거르지 않으면
+    추석·대체공휴일에 엉뚱한 평균이 적힌다(백테스트의 큰 오차 3건이 전부 그랬다).
+    공휴일 달력을 따로 두지 않는 것도 fixing_for 와 같은 발상이다.
+
+    15:35 이후 회차가 하루 여덟 번 있으므로(16:17 ~ 23:17) 한 번 놓쳐도 그날 안에
+    채워진다. 이미 적힌 날은 Yahoo 를 다시 치지 않는다.
+    """
+    if today not in fixing_dates or now.time() < FORECAST_AFTER:
+        return None
+    try:
+        if today in read_forecast(FORECAST_PATH):
+            return None
+        response = client.get(forecast.URL, headers=HEADERS)
+        response.raise_for_status()
+        return forecast.window_mean(response.json(), today)
+    except (httpx.HTTPError, ValueError, TypeError, OSError, KeyError, csv.Error, forecast.ForecastError) as exc:
+        # 손상된 forecast.csv 도 여기서 걸러 본 수집을 막지 않는다. 덮어쓰지 않는다.
+        print(f"WARN forecast unavailable: {exc}", file=sys.stderr)
+        return None
+
+
 def main() -> int:
     today = today_kst()
-    collected_at = datetime.now(KST).isoformat(timespec="seconds")
+    now = now_kst()
+    collected_at = now.isoformat(timespec="seconds")
 
     # 재시도가 없으면 원본의 순간 장애가 그대로 실패가 된다. 하루 1회일 때는
     # 넘어갈 만했지만 매시간이면 딸꾹질 한 번이 실패 메일 한 통이다.
@@ -168,6 +203,7 @@ def main() -> int:
         ecos_rows = fetch_ecos(client, start, today)
         jpy_rows = fetch_jpy(client, start, today)
         reference_rows = reference.fetch(client, start, today)
+        forecast_row = fetch_forecast(client, today, now, {d for d, _ in fetched})
 
         existing = read_rates(RATES_PATH)
         known = {row.fixing_date: row.rate for row in existing}
@@ -236,7 +272,7 @@ def main() -> int:
         # 빈 이력으로 대체해 덮어쓰지 않는다. 손상된 원본은 복구할 수 있게 남긴다.
         print(f"WARN reference update skipped: {exc}", file=sys.stderr)
 
-    if changed == 0 and not newly_seen and not jpy_changed and not reference_changes:
+    if changed == 0 and not newly_seen and not jpy_changed and not reference_changes and not forecast_row:
         print(f"no change (latest fixing {latest.isoformat()})")
         return 0
 
@@ -249,8 +285,10 @@ def main() -> int:
         message = f"data(collect): ecos seen through {max(newly_seen).isoformat()}"
     elif jpy_changed:
         message = f"data(collect): jpy through {max(jpy_merged).isoformat()}"
-    else:
+    elif reference_changes:
         message = f"data(collect): reference rates through {max(r.fixing_date for r in reference_changes).isoformat()}"
+    else:
+        message = f"data(collect): day-after forecast from {today.isoformat()} trading"
     if newly_seen:
         paths.append(str(ECOS_SEEN_PATH))
     if jpy_changed:
@@ -259,6 +297,11 @@ def main() -> int:
     if reference_changes:
         write_reference_rates(REFERENCE_PATH, reference_merged)
         paths.append(str(REFERENCE_PATH))
+
+    if forecast_row:
+        value, bars = forecast_row
+        write_forecast(FORECAST_PATH, {**read_forecast(FORECAST_PATH), today: (value, bars, collected_at)})
+        paths.append(str(FORECAST_PATH))
 
     subprocess.run(["git", "add", *paths], cwd=REPO_ROOT, check=True)
     subprocess.run(["git", "commit", "-m", message], cwd=REPO_ROOT, check=True)
@@ -270,7 +313,8 @@ def main() -> int:
     print(
         f"committed {changed} row(s), {len(newly_seen)} ecos first-seen, "
         f"jpy {'updated' if jpy_changed else 'unchanged'}, "
-        f"references {'updated' if reference_changes else 'unchanged'}, latest fixing {latest.isoformat()}"
+        f"references {'updated' if reference_changes else 'unchanged'}, "
+        f"forecast {'recorded' if forecast_row else 'unchanged'}, latest fixing {latest.isoformat()}"
     )
     return 0
 
