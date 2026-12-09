@@ -98,7 +98,7 @@ export default function Footer({
       </p>
       {forecastShown && (
         <p className="mx-auto mt-1 max-w-page text-xs text-muted">
-          모레 환율은 당일 09:00~15:30 시장 거래를 바탕으로 계산한 Beta 값이므로 실제 고시된 환율과 다를 수 있습니다.
+          모레 환율은 가장 최근 영업일 09:00~15:30 시장 거래를 바탕으로 계산한 Beta 값이므로 실제 고시된 환율과 다를 수 있습니다.
         </p>
       )}
       {conversions.map((conversion) => {
