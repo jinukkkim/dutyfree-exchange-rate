@@ -32,34 +32,38 @@ const fc = (...pairs: [string, number][]) =>
 const AFTER = 17 * 60 // 17:00
 const BEFORE = 10 * 60
 
-test("평일에는 오늘 체결분 예상을 모레로 쓴다", () => {
-  expect(dayAfter(parseForecasts(CSV), RATES, "2026-12-09", AFTER)).toEqual({ kind: "forecast", value: 1319.26 })
+test("평일에는 오늘 체결분 예상을 2영업일 후 값으로 쓴다", () => {
+  // 12/9(수) → 2영업일 후 12/11(금). 목요일 고시를 수요일 체결이 정한다.
+  expect(dayAfter(parseForecasts(CSV), RATES, "2026-12-09", AFTER)).toEqual({ kind: "forecast", date: "2026-12-11", value: 1319.26 })
 })
 
 test("오늘 행이 아직 없으면 계산 전이고, 안내 시각을 지나면 late 가 선다", () => {
   const none = fc()
-  expect(dayAfter(none, RATES, "2026-12-09", BEFORE)).toEqual({ kind: "pending", at: "16:20", late: false })
-  expect(dayAfter(none, RATES, "2026-12-09", 16 * 60 + 20)).toEqual({ kind: "pending", at: "16:20", late: true })
+  expect(dayAfter(none, RATES, "2026-12-09", BEFORE)).toEqual({ kind: "pending", date: "2026-12-11", at: "16:20", late: false })
+  expect(dayAfter(none, RATES, "2026-12-09", 16 * 60 + 20)).toEqual({ kind: "pending", date: "2026-12-11", at: "16:20", late: true })
   // 어제 행은 오늘 값이 아니다.
   expect(dayAfter(parseForecasts(CSV), RATES, "2026-12-10", BEFORE)).toBeNull()
 })
 
-test("금요일·토요일의 모레는 이미 나온 금요일 고시가 이어지는 확정이다", () => {
-  const friday = rows(["2026-12-10", 1316.8], ["2026-12-11", 1320])
-  // 금: 모레=일요일, 토: 모레=월요일. 둘 다 금요일 고시(1320)가 적용된다.
-  expect(dayAfter(fc(), friday, "2026-12-11", BEFORE)).toEqual({ kind: "confirmed", value: 1320 })
-  expect(dayAfter(fc(), friday, "2026-12-12", BEFORE)).toEqual({ kind: "confirmed", value: 1320 })
+test("목요일의 2영업일 후는 월요일 — 금요일 고시를 정하는 목요일 체결분이다", () => {
+  const thursday = rows(["2026-12-10", 1320])
+  expect(dayAfter(fc(["2026-12-10", 1322.5]), thursday, "2026-12-10", AFTER)).toEqual({ kind: "forecast", date: "2026-12-14", value: 1322.5 })
 })
 
-test("일요일의 모레는 화요일 — 월요일 고시를 정하는 금요일 체결분 예상이다", () => {
-  const friday = rows(["2026-12-11", 1320])
-  expect(dayAfter(fc(["2026-12-11", 1322.5]), friday, "2026-12-13", BEFORE)).toEqual({ kind: "forecast", value: 1322.5 })
-  // 금요일 행이 비었으면 기다려도 오지 않으므로 계산 전이라고 하지 않는다.
+test("금·토·일요일의 2영업일 후는 화요일 — 월요일 고시를 정하는 금요일 체결분 예상이다", () => {
+  const friday = rows(["2026-12-10", 1316.8], ["2026-12-11", 1320])
+  const row = fc(["2026-12-11", 1322.5])
+  for (const today of ["2026-12-11", "2026-12-12", "2026-12-13"]) {
+    expect(dayAfter(row, friday, today, BEFORE)).toEqual({ kind: "forecast", date: "2026-12-15", value: 1322.5 })
+  }
+  // 금요일 16:20 전에는 계산 전이다.
+  expect(dayAfter(fc(), friday, "2026-12-11", BEFORE)).toEqual({ kind: "pending", date: "2026-12-15", at: "16:20", late: false })
+  // 주말에 금요일 행이 비었으면 기다려도 오지 않으므로 계산 전이라고 하지 않는다.
   expect(dayAfter(fc(), friday, "2026-12-13", BEFORE)).toBeNull()
 })
 
-test("휴장일 앞날도 같다 — 12/25 휴장이면 12/24 의 모레는 확정", () => {
-  expect(dayAfter(fc(), rows(["2026-12-24", 1320]), "2026-12-24", BEFORE)).toEqual({ kind: "confirmed", value: 1320 })
+test("휴장일을 건너뛴다 — 12/25 휴장이면 12/24 의 2영업일 후는 12/29", () => {
+  expect(dayAfter(fc(["2026-12-24", 1321]), rows(["2026-12-24", 1320]), "2026-12-24", AFTER)).toEqual({ kind: "forecast", date: "2026-12-29", value: 1321 })
 })
 
 test("오늘 고시가 없거나 데이터가 낡았으면 숨긴다 — 내일 값이 확정이 아니다", () => {
@@ -67,8 +71,10 @@ test("오늘 고시가 없거나 데이터가 낡았으면 숨긴다 — 내일 
   expect(dayAfter(parseForecasts(CSV), stale, "2026-12-09", AFTER)).toBeNull()
 })
 
-test("TWAP 전환(2027-01-01) 이후 고시에 걸리는 모레는 숨긴다", () => {
-  const rates = rows(["2026-12-30", 1316.8], ["2026-12-31", 1316.8])
-  expect(dayAfter(fc(["2026-12-30", 1320]), rates, "2026-12-30", AFTER)).toEqual({ kind: "forecast", value: 1320 })
+test("TWAP 전환(2027-01-01)·휴장일 목록 밖에 걸리는 예상은 숨긴다", () => {
+  const rates = rows(["2026-12-29", 1316.8], ["2026-12-30", 1316.8], ["2026-12-31", 1316.8])
+  expect(dayAfter(fc(["2026-12-29", 1320]), rates, "2026-12-29", AFTER)).toEqual({ kind: "forecast", date: "2026-12-31", value: 1320 })
+  // 12/30: 다음 고시 12/31 은 MAR 이지만, 2영업일 후가 휴장일을 모르는 2027 년이라 날짜를 약속하지 않는다.
+  expect(dayAfter(fc(["2026-12-30", 1320]), rates, "2026-12-30", AFTER)).toBeNull()
   expect(dayAfter(fc(["2026-12-31", 1320]), rates, "2026-12-31", AFTER)).toBeNull()
 })
