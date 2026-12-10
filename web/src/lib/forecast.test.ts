@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 
-import { dayAfter, parseForecasts } from "./forecast"
+import { aheadName, dayAfter, parseForecasts } from "./forecast"
 import { parseRates } from "./rates"
 
 const CSV = `trade_date,forecast,bars,computed_at
@@ -32,8 +32,8 @@ const fc = (...pairs: [string, number][]) =>
 const AFTER = 17 * 60 // 17:00
 const BEFORE = 10 * 60
 
-test("평일에는 오늘 체결분 예상을 2영업일 후 값으로 쓴다", () => {
-  // 12/9(수) → 2영업일 후 12/11(금). 목요일 고시를 수요일 체결이 정한다.
+test("평일에는 오늘 체결분 예상을 모레 값으로 쓴다", () => {
+  // 12/9(수) → 다음 고시 12/10(목) → 12/11(금)부터 적용.
   expect(dayAfter(parseForecasts(CSV), RATES, "2026-12-09", AFTER)).toEqual({ kind: "forecast", date: "2026-12-11", value: 1319.26 })
 })
 
@@ -45,12 +45,12 @@ test("오늘 행이 아직 없으면 계산 전이고, 안내 시각을 지나�
   expect(dayAfter(parseForecasts(CSV), RATES, "2026-12-10", BEFORE)).toBeNull()
 })
 
-test("목요일의 2영업일 후는 월요일 — 금요일 고시를 정하는 목요일 체결분이다", () => {
+test("목요일의 셋째 칸은 토요일(모레) — 금요일 고시를 정하는 목요일 체결분이다", () => {
   const thursday = rows(["2026-12-10", 1320])
-  expect(dayAfter(fc(["2026-12-10", 1322.5]), thursday, "2026-12-10", AFTER)).toEqual({ kind: "forecast", date: "2026-12-14", value: 1322.5 })
+  expect(dayAfter(fc(["2026-12-10", 1322.5]), thursday, "2026-12-10", AFTER)).toEqual({ kind: "forecast", date: "2026-12-12", value: 1322.5 })
 })
 
-test("금·토·일요일의 2영업일 후는 화요일 — 월요일 고시를 정하는 금요일 체결분 예상이다", () => {
+test("금·토·일요일의 셋째 칸은 화요일 — 월요일 고시를 정하는 금요일 체결분 예상이다", () => {
   const friday = rows(["2026-12-10", 1316.8], ["2026-12-11", 1320])
   const row = fc(["2026-12-11", 1322.5])
   for (const today of ["2026-12-11", "2026-12-12", "2026-12-13"]) {
@@ -62,8 +62,15 @@ test("금·토·일요일의 2영업일 후는 화요일 — 월요일 고시를
   expect(dayAfter(fc(), friday, "2026-12-13", BEFORE)).toBeNull()
 })
 
-test("휴장일을 건너뛴다 — 12/25 휴장이면 12/24 의 2영업일 후는 12/29", () => {
+test("휴장일을 건너뛴다 — 12/25 휴장이면 12/24 의 셋째 칸은 다음 고시(12/28) 다음 날", () => {
   expect(dayAfter(fc(["2026-12-24", 1321]), rows(["2026-12-24", 1320]), "2026-12-24", AFTER)).toEqual({ kind: "forecast", date: "2026-12-29", value: 1321 })
+})
+
+test("칸 이름은 달력상 모레일 때만 모레다", () => {
+  expect(aheadName("2026-12-10", "2026-12-12")).toBe("모레")
+  expect(aheadName("2026-12-13", "2026-12-15")).toBe("모레")
+  expect(aheadName("2026-12-11", "2026-12-15")).toBeNull()
+  expect(aheadName("2026-12-12", "2026-12-15")).toBeNull()
 })
 
 test("오늘 고시가 없거나 데이터가 낡았으면 숨긴다 — 내일 값이 확정이 아니다", () => {
@@ -72,9 +79,7 @@ test("오늘 고시가 없거나 데이터가 낡았으면 숨긴다 — 내일 
 })
 
 test("TWAP 전환(2027-01-01)·휴장일 목록 밖에 걸리는 예상은 숨긴다", () => {
-  const rates = rows(["2026-12-29", 1316.8], ["2026-12-30", 1316.8], ["2026-12-31", 1316.8])
-  expect(dayAfter(fc(["2026-12-29", 1320]), rates, "2026-12-29", AFTER)).toEqual({ kind: "forecast", date: "2026-12-31", value: 1320 })
-  // 12/30: 다음 고시 12/31 은 MAR 이지만, 2영업일 후가 휴장일을 모르는 2027 년이라 날짜를 약속하지 않는다.
-  expect(dayAfter(fc(["2026-12-30", 1320]), rates, "2026-12-30", AFTER)).toBeNull()
+  const rates = rows(["2026-12-30", 1316.8], ["2026-12-31", 1316.8])
+  expect(dayAfter(fc(["2026-12-30", 1320]), rates, "2026-12-30", AFTER)).toEqual({ kind: "forecast", date: "2027-01-01", value: 1320 })
   expect(dayAfter(fc(["2026-12-31", 1320]), rates, "2026-12-31", AFTER)).toBeNull()
 })
