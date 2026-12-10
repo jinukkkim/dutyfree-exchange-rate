@@ -61,5 +61,10 @@
       </p>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Cloudflare Web Analytics. Vercel Analytics 와 1~2주 같이 돌려 두 집계의 비율을
+         잰 뒤 호스팅을 옮긴다(Vercel 은 고유 방문자, Cloudflare 는 외부 유입 방문을 센다).
+         토큰은 공개 값이다. 대시보드의 자동 삽입(Enable)은 끈 상태로 둔다 — 켜면
+         Cloudflare 로 옮긴 뒤 이 스크립트와 겹쳐 두 번 센다. -->
+    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a56e07d346854a75bbc27c0a91c61eaa"}'></script>
   </body>
 </html>
