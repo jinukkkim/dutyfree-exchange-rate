@@ -94,7 +94,9 @@ export default function ForecastRow({
                 {/* Beta 는 날짜 바로 위 가운데에 띄운다. 흐름 밖이라 칸 폭에 안 들어가고, 중심선 위에 얹혀
                     날짜·값 중심이 항상 같다. */}
                 <span className="relative">
-                  {row.name ? `${row.name} · ${day(row.iso)}` : day(row.iso)}
+                  {/* 이름과 날짜는 구분점 대신 굵기·색으로 나눈다. 모바일 목록의 이름 줄과 같은 굵기다. */}
+                  {row.name && <span className="font-medium text-ink">{row.name}</span>}
+                  {row.name ? ` ${day(row.iso)}` : day(row.iso)}
                   {row.beta && (
                     <span className="absolute bottom-full left-1/2 mb-px -translate-x-1/2 text-[11px] font-semibold leading-none tracking-[0.04em] text-muted">
                       Beta

@@ -174,7 +174,7 @@ test("hover 하면 차트 위에 그 날의 가격과 날짜를 띄운다", () =
   // 오른쪽 끝 = 마지막 점(09-17 고시 → 09-18 적용, 오늘 기준 내일)
   fireEvent.mouseMove(svg, { clientX: 624 })
   expect(screen.getByTestId("chart-hover-label")).toHaveTextContent(
-    "1,368.309/18(금) · 내일",
+    "1,368.30내일 9/18(금)",
   )
 
   // 라벨을 x 와 같은 비율만큼 당겨야 폭과 무관하게 차트 안에 머문다.

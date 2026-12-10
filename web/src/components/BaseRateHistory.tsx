@@ -38,7 +38,7 @@ export default function BaseRateHistory() {
         기사로 확인한 변경 이력입니다. 마지막 기록이 현재 적용값을 보장하지 않습니다.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        마지막 확인 {formatDate(meta.base_rates_verified_at)} · 수동으로 기록합니다.
+        수동으로 기록하며, 마지막으로 확인한 날은 {formatDate(meta.base_rates_verified_at)}입니다.
       </p>
 
       <table className="mt-4 w-full table-fixed text-left text-[13px] leading-relaxed sm:text-sm">
@@ -46,7 +46,7 @@ export default function BaseRateHistory() {
         <thead className="border-b border-slate-300 text-slate-600">
           <tr>
             <th scope="col" className="w-[116px] pb-2 pr-2 font-medium sm:w-44">변경 (원/달러)</th>
-            <th scope="col" className="pb-2 pr-2 font-medium">면세점 · 적용일</th>
+            <th scope="col" className="pb-2 pr-2 font-medium">면세점과 적용일</th>
             <th scope="col" className="w-[76px] pb-2 text-right font-medium sm:w-24">출처</th>
           </tr>
         </thead>

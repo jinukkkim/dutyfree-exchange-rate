@@ -159,7 +159,7 @@ export default function RateGuide() {
       </Section>
 
       <p className="mt-10 border-t pt-4 text-xs leading-relaxed text-slate-400">
-        근거: 외국환거래규정 §1-2(7) · 보세판매장 운영에 관한 고시 제3조제4항 ·
+        근거: 외국환거래규정 §1-2(7), 보세판매장 운영에 관한 고시 제3조제4항,
         서울외국환중개 매매기준율 고시
       </p>
     </article>

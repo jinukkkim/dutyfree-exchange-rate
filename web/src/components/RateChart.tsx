@@ -343,7 +343,7 @@ export default function RateChart({
 
           {/* 박스 없이 세로선 꼭대기에 붙인다. 라벨을 자기 폭의 같은 비율만큼
               당겨서(왼쪽 끝 0%, 가운데 50%, 오른쪽 끝 100%) 폭을 몰라도 차트
-              밖으로 나가지 않는다. 가운데 정렬 + 고정 폭 clamp 는 "· 내일" 이
+              밖으로 나가지 않는다. 가운데 정렬 + 고정 폭 clamp 는 "내일" 이
               붙은 오른쪽 끝 라벨(약 146px)에서 넘쳤다. */}
           {hovered && (
             <div
@@ -359,12 +359,12 @@ export default function RateChart({
                 {formatRate(hovered.rate)}
               </span>
               <span className="text-[12px] text-muted">
-                {formatDayLabel(hovered.date, lang)}
                 {hovered.estimate
-                  ? t(" · 예상", " · Est.", " · 予想", " · 预估", " · 預估")
+                  ? t("예상 ", "Est. ", "予想 ", "预估 ", "預估 ")
                   : hovered.date > today
-                    ? t(" · 내일", " · Tomorrow", " · 明日", " · 明天", " · 明天")
+                    ? t("내일 ", "Tomorrow ", "明日 ", "明天 ", "明天 ")
                     : ""}
+                {formatDayLabel(hovered.date, lang)}
               </span>
             </div>
           )}

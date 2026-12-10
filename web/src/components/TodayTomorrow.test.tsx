@@ -19,8 +19,10 @@ test("오늘과 내일 적용환율을 2자리로 보여준다", () => {
 test("오늘과 내일에 각자의 적용일을 붙인다", () => {
   render(<TodayTomorrow rates={parseRates(CSV)} today="2026-09-17" />)
 
-  expect(screen.getByText("오늘 · 9/17(목)")).toBeInTheDocument()
-  expect(screen.getByText("내일 · 9/18(금)")).toBeInTheDocument()
+  expect(document.body).toHaveTextContent("오늘 9/17(목)")
+  expect(document.body).toHaveTextContent("내일 9/18(금)")
+  // 이름과 날짜 사이 구분점은 쓰지 않는다(굵기·색으로 나눈다).
+  expect(document.body).not.toHaveTextContent("·")
 })
 
 test("달을 넘어가도 내일 날짜가 맞는다", () => {
@@ -30,7 +32,7 @@ test("달을 넘어가도 내일 날짜가 맞는다", () => {
 `)
   render(<TodayTomorrow rates={monthEnd} today="2026-09-30" />)
 
-  expect(screen.getByText("내일 · 10/1(목)")).toBeInTheDocument()
+  expect(document.body).toHaveTextContent("내일 10/1(목)")
 })
 
 test("환율 정보 페이지로 가는 링크를 둔다", () => {
@@ -44,8 +46,8 @@ test("환율 정보 페이지로 가는 링크를 둔다", () => {
 test("영어판은 단위를 밝히고 영어 가이드로 보낸다", () => {
   render(<TodayTomorrow rates={parseRates(CSV)} today="2026-09-17" lang="en" />)
 
-  expect(document.body).toHaveTextContent("Today · Sep 17 (Thu)")
-  expect(document.body).toHaveTextContent("Tomorrow · Sep 18 (Fri)")
+  expect(document.body).toHaveTextContent("Today Sep 17 (Thu)")
+  expect(document.body).toHaveTextContent("Tomorrow Sep 18 (Fri)")
   expect(screen.getByText(/KRW per 1 USD/)).toBeInTheDocument()
   expect(screen.getByRole("link", { name: /How this rate is set/ })).toHaveAttribute("href", "/en/guide")
 })
@@ -53,8 +55,8 @@ test("영어판은 단위를 밝히고 영어 가이드로 보낸다", () => {
 test("일본어판은 단위를 밝히고 일본어 가이드로 보낸다", () => {
   render(<TodayTomorrow rates={parseRates(CSV)} today="2026-09-17" lang="ja" />)
 
-  expect(screen.getByText("今日 · 9/17(木)")).toBeInTheDocument()
-  expect(screen.getByText("明日 · 9/18(金)")).toBeInTheDocument()
+  expect(document.body).toHaveTextContent("今日 9/17(木)")
+  expect(document.body).toHaveTextContent("明日 9/18(金)")
   expect(screen.getByText(/1ドルあたりのウォン/)).toBeInTheDocument()
   expect(screen.getByRole("link", { name: /レートの決まり方/ })).toHaveAttribute("href", "/ja/guide")
 })
@@ -321,7 +323,7 @@ test("모레 예상이 있으면 오늘 내일 모레를 한 화면에 보여주
 
   // 데스크톱·모바일 두 벌이 DOM 에 있다(CSS 로 한쪽만 보인다).
   expect(screen.getAllByText("1,319.26")).toHaveLength(2)
-  expect(screen.getByText("모레 · 12/11(금)")).toBeInTheDocument()
+  expect(document.body).toHaveTextContent("모레 12/11(금)")
   expect(screen.getAllByText("Beta")).toHaveLength(2)
   // 등락: 내일은 오늘 대비, 모레는 내일 대비.
   expect(screen.getAllByText("▲ 1.60")).toHaveLength(2)
@@ -386,7 +388,7 @@ test("다른 언어도 같은 세 칸을 쓰고 이름·안내를 그 언어로 
   expect(screen.getAllByText("Beta")).toHaveLength(2)
 
   rerender(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" lang="ja" dayAfter={{ kind: "pending", date: "2026-12-11", at: "16:20", late: false }} />)
-  expect(screen.getByText("明後日 · 12/11(金)")).toBeInTheDocument()
+  expect(document.body).toHaveTextContent("明後日 12/11(金)")
   expect(screen.getAllByText("16:20に表示されます")).toHaveLength(2)
 })
 
