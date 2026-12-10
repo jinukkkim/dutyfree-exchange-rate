@@ -123,8 +123,7 @@ export default function ForecastRow({
         {rows.map((row) => (
           <div key={row.iso} className="flex h-[72px] items-center justify-between border-b border-rule last:border-b-0">
             <div>
-              {/* 영어 "Day after tomorrow" 는 좁은 폭에서 두 줄로 접힌다. leading-tight 로 72px 안에 둔다. */}
-              <div className="text-[15px] font-medium leading-tight">
+              <div className="text-[15px] font-medium">
                 {row.name ?? day(row.iso)}
                 {row.beta && BETA}
               </div>

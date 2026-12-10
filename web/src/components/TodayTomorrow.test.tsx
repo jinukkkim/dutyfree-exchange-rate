@@ -379,7 +379,9 @@ test("내일이 아직 확정이 아니면 예상이 들어와도 숨긴다 — 
 
 test("다른 언어도 같은 세 칸을 쓰고 이름·안내를 그 언어로 쓴다", () => {
   const { rerender } = render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" lang="en" dayAfter={FORECAST} />)
-  expect(screen.getByText("Day after tomorrow · Dec 11 (Fri)")).toBeInTheDocument()
+  // 영어는 셋째 칸 이름 없이 날짜만 쓴다(데스크톱·모바일).
+  expect(screen.getAllByText("Dec 11 (Fri)")).toHaveLength(2)
+  expect(screen.queryByText(/Day after/)).not.toBeInTheDocument()
   expect(screen.getAllByText("1,319.26")).toHaveLength(2)
   expect(screen.getAllByText("Beta")).toHaveLength(2)
 
