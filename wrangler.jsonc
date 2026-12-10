@@ -1,0 +1,17 @@
+// 사이트(dutyfreerate.com)를 Cloudflare Workers 정적 자산으로 내보낸다.
+// 빌드는 Workers Builds 가 main 푸시마다 돌린다: 빌드 명령
+// `cd web && npm ci && npm run build`, 배포 명령 `npx wrangler deploy`.
+// 수집 트리거 Worker(trigger/wrangler.toml)와는 별개다.
+{
+  "name": "dutyfreerate",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./web/dist",
+    // Vercel 처럼 파일을 적힌 주소 그대로 낸다. 기본값(auto-trailing-slash)은
+    // /guide.html → /guide 로 리다이렉트해서 구글·네이버 소유확인 파일
+    // (google….html, naver….html)까지 리다이렉트된다.
+    "html_handling": "none",
+    // 어느 파일에도 안 맞는 주소는 index.html 을 200 으로 낸다 (vercel.json 의 "/(.*)").
+    "not_found_handling": "single-page-application"
+  }
+}
