@@ -376,3 +376,31 @@ test("내일이 아직 확정이 아니면 예상이 들어와도 숨긴다 — 
 
   expect(screen.queryByText("Beta")).not.toBeInTheDocument()
 })
+
+test("다른 언어도 같은 세 칸을 쓰고 이름·안내를 그 언어로 쓴다", () => {
+  const { rerender } = render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" lang="en" dayAfter={FORECAST} />)
+  // 영어는 셋째 칸 이름 없이 날짜만 쓴다(데스크톱·모바일).
+  expect(screen.getAllByText("Dec 11 (Fri)")).toHaveLength(2)
+  expect(screen.queryByText(/Day after/)).not.toBeInTheDocument()
+  expect(screen.getAllByText("1,319.26")).toHaveLength(2)
+  expect(screen.getAllByText("Beta")).toHaveLength(2)
+
+  rerender(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" lang="ja" dayAfter={{ kind: "pending", date: "2026-12-11", at: "16:20", late: false }} />)
+  expect(screen.getByText("明後日 · 12/11(金)")).toBeInTheDocument()
+  expect(screen.getAllByText("16:20に表示されます")).toHaveLength(2)
+})
+
+test("환산 줄은 셋째 칸 예상값에도 붙는다", () => {
+  render(
+    <TodayTomorrow
+      rates={FORECAST_RATES}
+      today="2026-12-09"
+      lang="zh-Hans"
+      dayAfter={FORECAST}
+      conversions={[{ currency: "CNY", fixingDate: "2026-12-09", krwPerUnit: 200, source: "smbs" }]}
+    />,
+  )
+  // 세 값 × 데스크톱·모바일.
+  expect(screen.getAllByText(/^约人民币[\d.]+元$/)).toHaveLength(6)
+  expect(screen.getAllByText("约人民币6.60元")).toHaveLength(2)
+})

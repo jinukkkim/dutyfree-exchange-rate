@@ -28,7 +28,7 @@ export default function TodayTomorrow({
   today: string
   lang?: Lang
   conversions?: Conversion[]
-  /** 모레 적용환율(한국어판만). 보여줄 수 없는 때는 null — lib/forecast.ts 가 판정한다. */
+  /** 모레 적용환율. 보여줄 수 없는 때는 null — lib/forecast.ts 가 판정한다. */
   dayAfter?: DayAfter | null
 }) {
   const en = lang === "en"
@@ -84,12 +84,11 @@ export default function TodayTomorrow({
 
   /* 환산 줄의 폭은 열 너비에 포함한다. 높이는 pb-7로 확보해 숫자 위치를 유지한다.
      두 숫자를 같은 참고환율로 나누며 기준일·출처·수수료 제외는 푸터에 적는다. */
-  const conversionLine = (krw: number) =>
-    conversions.length > 0 && (
-      <div className="h-0">
-        <div className={`whitespace-nowrap pt-2 tabular-nums text-muted sm:text-[14px] ${conversions.length > 1 ? "text-[12px]" : "text-[13px]"}`}>
-          {lang === "zh-Hant" && "約"}
-          {conversions.map((conversion) => {
+  const conversionText = (krw: number) =>
+    conversions.length > 0
+      ? (lang === "zh-Hant" ? "約" : "") +
+        conversions
+          .map((conversion) => {
             const decimals = conversion.currency === "CNY" || conversion.currency === "HKD" ? 2 : 1
             const amount = (krw / conversion.krwPerUnit).toFixed(decimals)
             return {
@@ -98,7 +97,14 @@ export default function TodayTomorrow({
               TWD: `NT$${amount}`,
               HKD: `HK$${amount}`,
             }[conversion.currency]
-          }).join(" · ")}
+          })
+          .join(" · ")
+      : null
+  const conversionLine = (krw: number) =>
+    conversions.length > 0 && (
+      <div className="h-0">
+        <div className={`whitespace-nowrap pt-2 tabular-nums text-muted sm:text-[14px] ${conversions.length > 1 ? "text-[12px]" : "text-[13px]"}`}>
+          {conversionText(krw)}
         </div>
       </div>
     )
@@ -125,7 +131,7 @@ export default function TodayTomorrow({
 
   return (
     <section
-      className={`relative px-6 text-center sm:pb-2 sm:pt-20 ${showForecast ? "pt-6" : "pt-14"}`}
+      className={`relative px-6 text-center sm:pb-2 sm:pt-20 ${showForecast && lang === "ko" ? "pt-6" : "pt-14"}`}
     >
       {/* 한국인에겐 자명한 숫자의 단위와 날짜 기준을 외국인에게만 밝힌다.
           위쪽 여백(pt-14·sm:pt-20) 안에 띄워서 숫자 위치가 한국어판과 같게 한다.
@@ -147,6 +153,8 @@ export default function TodayTomorrow({
           todayRate={todayRate.rate}
           tomorrowRate={tomorrowRate!.rate}
           dayAfter={dayAfter!}
+          lang={lang}
+          convert={conversionText}
         />
       )}
 

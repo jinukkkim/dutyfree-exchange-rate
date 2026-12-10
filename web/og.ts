@@ -73,7 +73,7 @@ export function ogDescription(rates: Rate[], forecasts: Forecast[] = []): string
  * 검색 결과 설명(meta description)과 JS 를 안 돌리는 크롤러용 본문 문장.
  * 네이버는 이 설명을 그대로 보여 주고(2026-11-10 확인), 구글은 렌더된 화면 글자를 쓴다.
  *
- * 한국어는 위의 koDescription 을 그대로 쓴다. 외국어판은 모레를 보여 주지 않으므로
+ * 한국어는 위의 koDescription 을 그대로 쓴다. 외국어판 설명에는 모레를 넣지 않고(화면에는 있다)
  * 적용 기간(period)과 등락만 말한다. 숫자에는 날짜를 붙인다 — 검색 결과는 하루 이상
  * 지난 사본일 수 있어서, 숫자를 "내일"이라고만 부르면 다음 날 틀린 문장이 된다.
  *

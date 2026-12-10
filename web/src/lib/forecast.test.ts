@@ -69,6 +69,8 @@ test("휴장일을 건너뛴다 — 12/25 휴장이면 12/24 의 셋째 칸은 �
 test("칸 이름은 달력상 모레일 때만 모레다", () => {
   expect(aheadName("2026-12-10", "2026-12-12")).toBe("모레")
   expect(aheadName("2026-12-13", "2026-12-15")).toBe("모레")
+  expect(aheadName("2026-12-10", "2026-12-12", "en")).toBeNull()
+  expect(aheadName("2026-12-10", "2026-12-12", "ja")).toBe("明後日")
   expect(aheadName("2026-12-11", "2026-12-15")).toBeNull()
   expect(aheadName("2026-12-12", "2026-12-15")).toBeNull()
 })
