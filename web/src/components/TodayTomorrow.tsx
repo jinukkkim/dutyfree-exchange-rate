@@ -36,12 +36,15 @@ export default function TodayTomorrow({
   const day = (iso: string) => formatDayLabel(iso, lang)
   // 영어 라벨이 숫자보다 넓으면 칸이 벌어지거나 줄바꿈되어 숫자 위치가 한국어판과
   // 달라진다. 숫자가 라벨보다 넓어지는 lg 미만에서는 요일을 접는다.
+  // 이름과 날짜는 구분점 대신 글자 굵기·색으로 나눈다(이름만 진하게). ForecastRow 와 같다.
   const dayHeading = (name: string, iso: string) => {
-    if (!en) return `${name} · ${day(iso)}`
+    const name_ = <span className="font-medium text-ink">{name}</span>
+    if (!en) return <>{name_}{` ${day(iso)}`}</>
     const [date, weekday] = day(iso).split(" (")
     return (
       <>
-        {`${name} · ${date}`}
+        {name_}
+        {` ${date}`}
         <span className="hidden lg:inline">{` (${weekday}`}</span>
       </>
     )
