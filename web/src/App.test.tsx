@@ -35,7 +35,7 @@ test.each(chinese)("$lang 홈에서 중국어 날짜를 표시하고 같은 언�
   expect(screen.getByRole("button", { name: share })).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "1年" })).toBeInTheDocument()
   expectLangLinks("日本語", "/ja")
-  // 평일이라 오늘·내일·모레 줄이다. 데스크톱 줄과 모바일 목록이 오늘·내일 환산을 한 벌씩 갖는다(모레는 계산 전).
+  // 평일이라 오늘 내일 모레 줄이다. 데스크톱 줄과 모바일 목록이 오늘·내일 환산을 한 벌씩 갖는다(모레는 계산 전).
   if (lang === "zh-Hans") {
     expect(screen.getAllByText(/^约人民币[\d.]+元$/)).toHaveLength(4)
     expect(screen.queryByText(/^約NT\$/)).not.toBeInTheDocument()
