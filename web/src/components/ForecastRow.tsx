@@ -26,14 +26,17 @@ function Pill({ delta, className }: { delta: number; className: string }) {
   )
 }
 
+/** 셋째 칸 이름. 금요일이면 화요일이라 "모레"가 아니다. */
+const AHEAD = "2영업일 후"
+
 /**
- * 오늘 · 내일 · 모레. 한국어판에서 모레를 보여줄 수 있을 때만 쓴다.
- * 모레는 예상(Beta), 계산 전(시각 안내), 이미 확정(주말·휴장 앞) 중 하나다.
+ * 오늘 · 내일 · 2영업일 후. 한국어판에서 셋째 칸을 보여줄 수 있을 때만 쓴다.
+ * 셋째 칸은 예상(Beta) 또는 계산 전(시각 안내)이다.
  *
  * 한 줄 세 칸은 폭이 약 830px 이라 lg(1024) 부터다. 그보다 좁으면 세로 목록이다 —
  * 모바일 폭에서는 세 숫자가 가로로 들어가지 않는다. 두 벌을 두고 CSS 로 한쪽만
  * 보이게 하는 것은 헤더의 언어 링크와 같은 방식이다(display:none 은 접근성 트리에서도 빠진다).
- * 모레 숫자 색은 오늘·내일과 같다. 구분은 Beta 글자와 크기가 한다.
+ * 셋째 칸 숫자 색은 오늘·내일과 같다. 구분은 Beta 글자와 크기가 한다.
  */
 export default function ForecastRow({
   today,
@@ -51,11 +54,11 @@ export default function ForecastRow({
     { name: "오늘", iso: today, rate: todayRate, delta: null, beta: false },
     { name: "내일", iso: tomorrow, rate: tomorrowRate, delta: diff(tomorrowRate, todayRate), beta: false },
     {
-      name: "모레",
-      iso: nextDay(tomorrow),
+      name: AHEAD,
+      iso: dayAfter.date,
       rate: dayAfter.kind === "pending" ? null : dayAfter.value,
       delta: dayAfter.kind === "pending" ? null : diff(dayAfter.value, tomorrowRate),
-      beta: dayAfter.kind !== "confirmed",
+      beta: true,
     },
   ]
   const wait = dayAfter.kind === "pending" ? (dayAfter.late ? "곧 표시됩니다" : `${dayAfter.at}에 표시됩니다`) : ""

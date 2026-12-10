@@ -187,11 +187,11 @@ test("hover 하면 차트 위에 그 날의 가격과 날짜를 띄운다", () =
   expect(screen.queryByTestId("chart-hover-label")).toBeNull()
 })
 
-test("모레 예상이 있으면 속 빈 점과 오차 막대를 그리고 다른 구간에서는 뺀다", () => {
-  const { container } = render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} />)
+test("2영업일 후 예상이 있으면 속 빈 점과 오차 막대를 그리고 다른 구간에서는 뺀다", () => {
+  const { container } = render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} forecastDate="2026-09-21" />)
 
   expect(container.querySelector("[data-testid='forecast-marker']")).toBeTruthy()
-  expect(screen.getByRole("img")).toHaveAccessibleName(/모레 예상 1,370\.00/)
+  expect(screen.getByRole("img")).toHaveAccessibleName(/2영업일 후 예상 1,370\.00/)
 
   fireEvent.click(screen.getByRole("button", { name: "1년" }))
   expect(container.querySelector("[data-testid='forecast-marker']")).toBeNull()
@@ -204,18 +204,18 @@ test("예상이 없으면 표시를 그리지 않는다", () => {
 })
 
 test("스크린리더가 읽는 최저·최고에는 오차 막대 폭이 섞이지 않는다", () => {
-  render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} />)
+  render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} forecastDate="2026-09-21" />)
 
   expect(screen.getByRole("img")).toHaveAccessibleName(/최저 1,345\.30 최고 1,368\.30/)
 })
 
-test("모레 칸을 가리킨 채 구간을 바꿔도 깨지지 않는다", () => {
-  const { container } = render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} />)
+test("예상 칸을 가리킨 채 구간을 바꿔도 깨지지 않는다", () => {
+  const { container } = render(<RateChart rates={RATES} today="2026-09-17" forecast={1370} forecastDate="2026-09-21" />)
   const svg = container.querySelector("svg")!
   svg.getBoundingClientRect = () => ({ left: 0, width: 640 }) as DOMRect
 
   fireEvent.mouseMove(svg, { clientX: 640 })
-  expect(screen.getByTestId("chart-hover-label")).toHaveTextContent("모레 예상")
+  expect(screen.getByTestId("chart-hover-label")).toHaveTextContent("2영업일 후 예상")
 
   fireEvent.click(screen.getByRole("button", { name: "1년" }))
   fireEvent.mouseMove(svg, { clientX: 640 })

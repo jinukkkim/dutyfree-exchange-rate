@@ -67,7 +67,7 @@ export default function App() {
   // lang="ko" 인 index.html 을 받으므로, 스크린리더·번역기가 본문을 한국어로 읽지 않게 맞춘다.
   document.documentElement.lang = lang
   const isGuide = route.replace(/^\/(en|ja|zh-Hans|zh-Hant)(?=\/|$)/, "") === "/guide"
-  // 모레는 한국어 홈에만 둔다. 다른 언어판의 문구는 따로 정해야 한다.
+  // 2영업일 후 예상은 한국어 홈에만 둔다. 다른 언어판의 문구는 따로 정해야 한다.
   const tomorrowAfter = lang === "ko" && !isGuide ? dayAfter(forecasts, rates, today, minutesKst()) : null
   const forecast = tomorrowAfter?.kind === "forecast" ? tomorrowAfter.value : null
   // 가이드에는 환산할 숫자가 없으니 푸터의 환산 안내도 뺀다.
@@ -131,12 +131,12 @@ export default function App() {
         ) : (
           <>
             <TodayTomorrow rates={rates} today={today} lang={lang} conversions={conversions} dayAfter={tomorrowAfter} />
-            <RateChart rates={rates} today={today} lang={lang} forecast={forecast} />
+            <RateChart rates={rates} today={today} lang={lang} forecast={forecast} forecastDate={tomorrowAfter?.date} />
           </>
         )}
       </main>
 
-      <Footer latestFixingDate={rates.at(-1)?.fixingDate} lang={lang} conversions={conversions} forecastShown={tomorrowAfter !== null && tomorrowAfter.kind !== "confirmed"} />
+      <Footer latestFixingDate={rates.at(-1)?.fixingDate} lang={lang} conversions={conversions} forecastShown={tomorrowAfter !== null} />
 
       {/* 운영 확인용 방문자 집계. 프로덕션에서만 전송하고 dev 에선 no-op 이다.
           경로가 진짜 URL 이라 /guide 가 제 몫으로 잡힌다. */}
