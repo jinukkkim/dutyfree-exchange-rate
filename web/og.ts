@@ -9,7 +9,7 @@ import { appliedOn, nextDay, type Rate } from "./src/lib/rates"
 
 /*
  * 한국어 설명문. 검색 결과 설명(meta description)과 링크 미리보기(og:description)가
- * 같은 문장을 쓴다. 오늘·내일·모레 값과 등락을 날짜와 함께 말한다.
+ * 같은 문장을 쓴다. 오늘 내일 모레 값과 등락을 날짜와 함께 말한다.
  *
  * "오늘"은 최신 고시일이다. 설명은 그 고시가 나온 시점에 빌드되고, 검색 결과와
  * 카카오톡 카드는 며칠 지난 사본일 수 있다. 그래서 어느 값이든 날짜를 같이 적어
@@ -17,7 +17,7 @@ import { appliedOn, nextDay, type Rate } from "./src/lib/rates"
  *
  * 셋째 값은 다음에 바뀌는 환율이다(대개 모레, 금요일이면 화요일). 예상(체결 평균으로 계산. 문장에는 Beta 를
  * 따로 적지 않는다) 또는 계산 전(평일 16:20 이전). 계산 전에는 값 대신 시각을 안내하고,
- * 예상을 못 내는 날(2027 TWAP 이후)에는 그 문장을 뺀다. 표제 "오늘·내일·모레"는 검색어라 둔다. 판정은 화면과 같은
+ * 예상을 못 내는 날(2027 TWAP 이후)에는 그 문장을 뺀다. 표제 "오늘 내일 모레"는 검색어라 둔다. 판정은 화면과 같은
  * lib/forecast.ts 의 dayAfter 를 쓴다. data 커밋마다 재빌드하므로 16:20 쯤 예상이
  * 기록되면 이 문장도 값이 들어간 것으로 바뀐다.
  */
@@ -59,7 +59,7 @@ function koDescription(rates: Rate[], forecasts: Forecast[]): string {
     changes.push(`오늘 대비 내일은 ${move(round2(latest.rate - current.rate), hasAfter)}`)
     if (after && after.kind !== "pending") changes.push(`${ahead}는 ${move(round2(after.value - current.rate), false)}`)
   }
-  const sentences = [`오늘·내일·모레 면세점 환율을 확인하세요. ${values.join(", ")}.`]
+  const sentences = [`오늘 내일 모레 면세점 환율을 확인하세요. ${values.join(", ")}.`]
   if (changes.length) sentences.push(`${changes.join(", ")}.`)
   if (after?.kind === "pending") sentences.push(`${ahead} 값은 평일 ${after.at} 이후에 표시됩니다.`)
   return sentences.join(" ")
@@ -78,7 +78,7 @@ export function ogDescription(rates: Rate[], forecasts: Forecast[] = []): string
  * 지난 사본일 수 있어서, 숫자를 "내일"이라고만 부르면 다음 날 틀린 문장이 된다.
  *
  * 한국어 문구의 "모레"는 2027-01 TWAP 전환 때 예상을 내리면(lib/forecast.ts MAR_UNTIL)
- * 모레 값·등락 문장은 저절로 빠진다(dayAfter 가 null). 표제 "오늘·내일·모레"는 손으로 고친다.
+ * 모레 값·등락 문장은 저절로 빠진다(dayAfter 가 null). 표제 "오늘 내일 모레"는 손으로 고친다.
  *
  * "08시"는 쓰지 않는다. 값은 보통 새벽에 반영되어 아직 안 온 시각이 되기 때문이다.
  */

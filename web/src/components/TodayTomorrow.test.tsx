@@ -316,7 +316,7 @@ const FORECAST_RATES = parseRates(`fix_date,rate,method,source,collected_at
 
 const FORECAST = { kind: "forecast", date: "2026-12-11", value: 1319.26 } as const
 
-test("모레 예상이 있으면 오늘·내일·모레를 한 화면에 보여주고 Beta 를 붙인다", () => {
+test("모레 예상이 있으면 오늘 내일 모레를 한 화면에 보여주고 Beta 를 붙인다", () => {
   render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={FORECAST} />)
 
   // 데스크톱·모바일 두 벌이 DOM 에 있다(CSS 로 한쪽만 보인다).

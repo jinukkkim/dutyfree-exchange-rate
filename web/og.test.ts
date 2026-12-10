@@ -6,9 +6,9 @@ const csv = (...rows: string[]) =>
   ["fix_date,rate,method,source,collected_at", ...rows.map((r) => `${r},MAR,smbs,x`)].join("\n")
 
 const fcsv = (...rows: string[]) => ["trade_date,forecast,bars,computed_at", ...rows.map((r) => `${r},78,x`)].join("\n")
-const LEAD = "오늘·내일·모레 면세점 환율을 확인하세요. "
+const LEAD = "오늘 내일 모레 면세점 환율을 확인하세요. "
 
-test("예상이 있으면 오늘·내일·모레 값과 등락을 날짜와 함께 말한다", () => {
+test("예상이 있으면 오늘 내일 모레 값과 등락을 날짜와 함께 말한다", () => {
   const rates = parseRates(csv("2026-12-09,1316.8", "2026-12-10,1320"))
   expect(ogDescription(rates, parseForecasts(fcsv("2026-12-10,1322.46")))).toBe(
     LEAD +
