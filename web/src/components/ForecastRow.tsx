@@ -1,7 +1,7 @@
 import { Fragment } from "react"
 
 import { formatDayLabel, formatRate } from "../lib/format"
-import type { DayAfter } from "../lib/forecast"
+import { aheadName, type DayAfter } from "../lib/forecast"
 import { nextDay } from "../lib/rates"
 
 const NUMBER = "font-semibold leading-none tracking-[-0.035em] tabular-nums"
@@ -26,11 +26,9 @@ function Pill({ delta, className }: { delta: number; className: string }) {
   )
 }
 
-/** 셋째 칸 이름. 금요일이면 화요일이라 "모레"가 아니다. */
-const AHEAD = "2영업일 후"
-
 /**
- * 오늘 · 내일 · 2영업일 후. 한국어판에서 셋째 칸을 보여줄 수 있을 때만 쓴다.
+ * 오늘 · 내일 · 모레. 한국어판에서 셋째 칸을 보여줄 수 있을 때만 쓴다.
+ * 금·토요일에는 셋째 칸이 모레가 아니라 화요일이라 이름 없이 날짜만 쓴다.
  * 셋째 칸은 예상(Beta) 또는 계산 전(시각 안내)이다.
  *
  * 한 줄 세 칸은 폭이 약 830px 이라 lg(1024) 부터다. 그보다 좁으면 세로 목록이다 —
@@ -54,7 +52,7 @@ export default function ForecastRow({
     { name: "오늘", iso: today, rate: todayRate, delta: null, beta: false },
     { name: "내일", iso: tomorrow, rate: tomorrowRate, delta: diff(tomorrowRate, todayRate), beta: false },
     {
-      name: AHEAD,
+      name: aheadName(today, dayAfter.date),
       iso: dayAfter.date,
       rate: dayAfter.kind === "pending" ? null : dayAfter.value,
       delta: dayAfter.kind === "pending" ? null : diff(dayAfter.value, tomorrowRate),
@@ -67,8 +65,8 @@ export default function ForecastRow({
     <>
       <div className="mx-auto hidden max-w-page items-start justify-center gap-5 lg:flex">
         {rows.map((row) => (
-          <Fragment key={row.name}>
-            {row.name !== "오늘" && (
+          <Fragment key={row.iso}>
+            {row.iso !== today && (
               <div className="flex shrink-0 flex-col items-center gap-2.5 pt-5">
                 <svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true">
                   <path d="M0 6 H25 M20 1.5 L27 6 L20 10.5" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-muted" />
@@ -82,7 +80,7 @@ export default function ForecastRow({
                 {/* Beta 는 날짜 바로 위 가운데에 띄운다. 흐름 밖이라 칸 폭에 안 들어가고, 중심선 위에 얹혀
                     날짜·값 중심이 항상 같다. */}
                 <span className="relative">
-                  {`${row.name} · ${formatDayLabel(row.iso)}`}
+                  {row.name ? `${row.name} · ${formatDayLabel(row.iso)}` : formatDayLabel(row.iso)}
                   {row.beta && (
                     <span className="absolute bottom-full left-1/2 mb-px -translate-x-1/2 text-[11px] font-semibold leading-none tracking-[0.04em] text-muted">
                       Beta
@@ -104,13 +102,13 @@ export default function ForecastRow({
 
       <div className="mx-auto max-w-sm text-left lg:hidden">
         {rows.map((row) => (
-          <div key={row.name} className="flex h-[72px] items-center justify-between border-b border-rule last:border-b-0">
+          <div key={row.iso} className="flex h-[72px] items-center justify-between border-b border-rule last:border-b-0">
             <div>
               <div className="text-[15px] font-medium">
-                {row.name}
+                {row.name ?? formatDayLabel(row.iso)}
                 {row.beta && BETA}
               </div>
-              <div className="mt-0.5 text-[13px] text-muted">{formatDayLabel(row.iso)}</div>
+              {row.name && <div className="mt-0.5 text-[13px] text-muted">{formatDayLabel(row.iso)}</div>}
             </div>
             <div className="flex items-center gap-2.5">
               {row.delta !== null && <Pill delta={row.delta} className="px-2.5 py-[3px] text-[13px]" />}

@@ -4,7 +4,7 @@ import { Resvg } from "@resvg/resvg-js"
 
 import { formatDayLabel, formatRate, pick, type Lang } from "./src/lib/format"
 import { nextFixingDate } from "./src/lib/freshness"
-import { dayAfter, type Forecast } from "./src/lib/forecast"
+import { aheadName, dayAfter, type Forecast } from "./src/lib/forecast"
 import { appliedOn, nextDay, type Rate } from "./src/lib/rates"
 
 /*
@@ -15,7 +15,7 @@ import { appliedOn, nextDay, type Rate } from "./src/lib/rates"
  * 카카오톡 카드는 며칠 지난 사본일 수 있다. 그래서 어느 값이든 날짜를 같이 적어
  * 낡아도 거짓이 되지 않게 한다.
  *
- * 셋째 값은 2영업일 후다(금요일이면 화요일). 예상(체결 평균으로 계산. 문장에는 Beta 를
+ * 셋째 값은 다음에 바뀌는 환율이다(대개 모레, 금요일이면 화요일). 예상(체결 평균으로 계산. 문장에는 Beta 를
  * 따로 적지 않는다) 또는 계산 전(평일 16:20 이전). 계산 전에는 값 대신 시각을 안내하고,
  * 예상을 못 내는 날(2027 TWAP 이후)에는 그 문장을 뺀다. 표제 "오늘·내일·모레"는 검색어라 둔다. 판정은 화면과 같은
  * lib/forecast.ts 의 dayAfter 를 쓴다. data 커밋마다 재빌드하므로 16:20 쯤 예상이
@@ -40,12 +40,16 @@ function koDescription(rates: Rate[], forecasts: Forecast[]): string {
   // 고시일 당일에 적용되는 것은 그 전 고시다. 첫 행이면 없으니 오늘 값은 뺀다.
   const current = appliedOn(rates, today)
   const after = dayAfter(forecasts, rates, today, 0)
+  // 금요일 고시로 빌드하면 셋째 값이 화요일이라 "모레"가 아니다. 그때는 날짜만 쓴다.
+  const name = after && aheadName(today, after.date)
+  const ahead = name ?? (after ? day(after.date) : "")
+  const aheadWithDate = name ? `${name} ${day(after!.date)}` : ahead
 
   const values = []
   if (current) values.push(`오늘 ${day(today)} ${formatRate(current.rate)}원`)
   values.push(`내일 ${day(tomorrow)} ${formatRate(latest.rate)}원`)
   if (after && after.kind !== "pending") {
-    values.push(`2영업일 후 ${day(after.date)} ${formatRate(after.value)}원`)
+    values.push(`${aheadWithDate} ${formatRate(after.value)}원`)
   }
 
   // 등락은 둘 다 오늘 대비다. 오늘 값이 없으면(첫 고시) 견줄 곳이 없어 뺀다.
@@ -53,11 +57,11 @@ function koDescription(rates: Rate[], forecasts: Forecast[]): string {
   const hasAfter = after !== null && after.kind !== "pending"
   if (current) {
     changes.push(`오늘 대비 내일은 ${move(round2(latest.rate - current.rate), hasAfter)}`)
-    if (after && after.kind !== "pending") changes.push(`2영업일 후는 ${move(round2(after.value - current.rate), false)}`)
+    if (after && after.kind !== "pending") changes.push(`${ahead}는 ${move(round2(after.value - current.rate), false)}`)
   }
   const sentences = [`오늘·내일·모레 면세점 환율을 확인하세요. ${values.join(", ")}.`]
   if (changes.length) sentences.push(`${changes.join(", ")}.`)
-  if (after?.kind === "pending") sentences.push(`2영업일 후 값은 평일 ${after.at} 이후에 표시됩니다.`)
+  if (after?.kind === "pending") sentences.push(`${ahead} 값은 평일 ${after.at} 이후에 표시됩니다.`)
   return sentences.join(" ")
 }
 

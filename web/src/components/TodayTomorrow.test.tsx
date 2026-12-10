@@ -316,14 +316,14 @@ const FORECAST_RATES = parseRates(`fix_date,rate,method,source,collected_at
 
 const FORECAST = { kind: "forecast", date: "2026-12-11", value: 1319.26 } as const
 
-test("2영업일 후 예상이 있으면 오늘·내일·2영업일 후를 한 화면에 보여주고 Beta 를 붙인다", () => {
+test("모레 예상이 있으면 오늘·내일·모레를 한 화면에 보여주고 Beta 를 붙인다", () => {
   render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={FORECAST} />)
 
   // 데스크톱·모바일 두 벌이 DOM 에 있다(CSS 로 한쪽만 보인다).
   expect(screen.getAllByText("1,319.26")).toHaveLength(2)
-  expect(screen.getByText("2영업일 후 · 12/11(금)")).toBeInTheDocument()
+  expect(screen.getByText("모레 · 12/11(금)")).toBeInTheDocument()
   expect(screen.getAllByText("Beta")).toHaveLength(2)
-  // 등락: 내일은 오늘 대비, 2영업일 후는 내일 대비.
+  // 등락: 내일은 오늘 대비, 모레는 내일 대비.
   expect(screen.getAllByText("▲ 1.60")).toHaveLength(2)
   expect(screen.getAllByText("▲ 2.46")).toHaveLength(2)
 })
@@ -340,7 +340,7 @@ test("계산 전에는 시각을 안내하고, 시각을 지났으면 곧 표시
   )
   expect(screen.getAllByText("16:20에 표시됩니다")).toHaveLength(2)
   expect(screen.getAllByText("Beta")).toHaveLength(2)
-  // 구조는 값이 있을 때와 같다: 데스크톱 화살표 두 개(오늘→내일→2영업일 후)는 그대로, 셋째 등락 칩만 비어 있다.
+  // 구조는 값이 있을 때와 같다: 데스크톱 화살표 두 개(오늘→내일→모레)는 그대로, 셋째 등락 칩만 비어 있다.
   expect(document.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2)
   expect(screen.getAllByText(/^▲ /)).toHaveLength(2) // 내일 칩(데스크톱·모바일)뿐
 
@@ -355,7 +355,9 @@ test("금요일 셋째 칸은 화요일 예상이다", () => {
 `)
   render(<TodayTomorrow rates={friday} today="2026-12-11" dayAfter={{ kind: "forecast", date: "2026-12-15", value: 1322.5 }} />)
 
-  expect(screen.getByText("2영업일 후 · 12/15(화)")).toBeInTheDocument()
+  // 모레가 아니라 이름 없이 날짜만 쓴다(데스크톱·모바일).
+  expect(screen.getAllByText("12/15(화)")).toHaveLength(2)
+  expect(screen.queryByText(/모레/)).not.toBeInTheDocument()
   expect(screen.getAllByText("Beta")).toHaveLength(2)
   expect(screen.getAllByText("▲ 2.50")).toHaveLength(2)
 })
@@ -364,7 +366,7 @@ test("셋째 칸이 없으면 기존 두 칸 그대로다", () => {
   render(<TodayTomorrow rates={FORECAST_RATES} today="2026-12-09" dayAfter={null} />)
 
   expect(screen.queryByText("Beta")).not.toBeInTheDocument()
-  expect(screen.queryByText(/2영업일 후/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/모레/)).not.toBeInTheDocument()
   expect(screen.getByText("1,316.80")).toBeInTheDocument()
 })
 

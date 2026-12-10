@@ -46,7 +46,7 @@ export default function RateChart({
   rates: Rate[]
   today: string
   lang?: Lang
-  /** 2영업일 후 적용환율 예상(한국어판만). null 이면 점을 그리지 않는다. */
+  /** 다음에 바뀌는 적용환율 예상(한국어판만). null 이면 점을 그리지 않는다. */
   forecast?: number | null
   /** 그 예상이 적용되는 날(가리킬 때 라벨). 금요일이면 화요일이다. */
   forecastDate?: string
@@ -185,7 +185,7 @@ export default function RateChart({
             className="block w-full touch-none"
             role="img"
             aria-label={t(
-              `적용환율 추이, 최저 ${formatRate(lowest)} 최고 ${formatRate(highest)}${showForecast ? `, 2영업일 후 예상 ${formatRate(forecast)}` : ""}`,
+              `적용환율 추이, 최저 ${formatRate(lowest)} 최고 ${formatRate(highest)}${showForecast ? `, ${formatDayLabel(forecastDate)} 예상 ${formatRate(forecast)}` : ""}`,
               `Duty free rate history, low ${formatRate(lowest)}, high ${formatRate(highest)}`,
               `免税店レートの推移、最低 ${formatRate(lowest)}、最高 ${formatRate(highest)}`,
               `免税店汇率走势，最低 ${formatRate(lowest)}，最高 ${formatRate(highest)}`,
@@ -235,7 +235,7 @@ export default function RateChart({
               />
             ))}
 
-            {/* 2영업일 후 예상. 점선은 위의 "확정이지만 아직 안 온 내일"이 이미 쓰므로, 예상은
+            {/* 다음 값 예상. 점선은 위의 "확정이지만 아직 안 온 내일"이 이미 쓰므로, 예상은
                 속 빈 점과 오차 막대로 구분한다. 이어 주는 선은 눈에 안 띄는 점으로만 찍는다. */}
             {showForecast && (
               <g aria-hidden="true" data-testid="forecast-marker">
@@ -269,7 +269,6 @@ export default function RateChart({
                   className="text-sub"
                 />
                 <text x={x(visible.length)} y={HEIGHT - 8} textAnchor="middle" className="fill-sub text-[10px]">
-                  {/* "2영업일 후"는 오른쪽 여백(16)을 넘어 잘리고 "오늘" 눈금과 겹친다. 날짜는 가리키면 나온다. */}
                   예상
                 </text>
               </g>
@@ -362,7 +361,7 @@ export default function RateChart({
               <span className="text-[12px] text-muted">
                 {formatDayLabel(hovered.date, lang)}
                 {hovered.estimate
-                  ? " · 2영업일 후 예상"
+                  ? " · 예상"
                   : hovered.date > today
                     ? t(" · 내일", " · Tomorrow", " · 明日", " · 明天", " · 明天")
                     : ""}

@@ -35,12 +35,12 @@ test("한국어 푸터는 모든 문장이 약관체로 끝난다", () => {
   expect(screen.getByText("본 사이트의 환율은 참고용이며, 실제 결제 환율은 결제 시점에 면세점이 고지하는 환율을 따릅니다.")).toBeInTheDocument()
 })
 
-test("2영업일 후 예상이 화면에 있을 때만 그 값의 성격을 밝힌다", () => {
+test("모레 예상이 화면에 있을 때만 그 값의 성격을 밝힌다", () => {
   const { rerender } = render(<Footer />)
   expect(screen.queryByText(/Beta 값/)).not.toBeInTheDocument()
 
   rerender(<Footer forecastShown />)
-  expect(screen.getByText(/계산한 Beta 값이므로 실제 고시된 환율과 다를 수 있습니다/)).toBeInTheDocument()
+  expect(screen.getByText(/Beta 표시 환율은 .* 계산한 값이므로 실제 고시된 환율과 다를 수 있습니다/)).toBeInTheDocument()
 })
 
 test("고시일을 모르면 그 줄을 비워 두지 않고 뺀다", () => {
