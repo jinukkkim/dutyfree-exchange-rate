@@ -1,0 +1,21 @@
+# Cloudflare Workers 정적 자산의 주소 규칙. vercel.json 의 rewrites 와 같은 내용이다
+# (hosting.test.ts 가 둘이 어긋나지 않는지 본다). 200 은 주소를 그대로 두고 파일만
+# 바꿔 주는 rewrite 다. 나머지 경로가 index.html 로 떨어지는 것은 wrangler.jsonc 의
+# not_found_handling 이 맡는다.
+#
+# 끝의 / 는 떼어 308 로 보낸다 (vercel.json 의 "trailingSlash": false). 없으면 /en/ 이
+# 한국어 index.html 을 받는다.
+/*/ /:splat 308
+/guide /guide.html 200
+/en /en.html 200
+/en/guide /en-guide.html 200
+/ja /ja.html 200
+/ja/guide /ja-guide.html 200
+/zh-Hans /zh-Hans.html 200
+/zh-Hans/guide /zh-Hans-guide.html 200
+/zh-Hant /zh-Hant.html 200
+/zh-Hant/guide /zh-Hant-guide.html 200
+/zh-hans /zh-Hans.html 200
+/zh-hans/guide /zh-Hans-guide.html 200
+/zh-hant /zh-Hant.html 200
+/zh-hant/guide /zh-Hant-guide.html 200
