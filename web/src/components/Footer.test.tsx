@@ -41,6 +41,9 @@ test("모레 예상이 화면에 있을 때만 그 값의 성격을 밝힌다", 
 
   rerender(<Footer forecastShown />)
   expect(screen.getByText(/Beta 표시 환율은 .* 계산한 값이므로 실제 고시된 환율과 다를 수 있습니다/)).toBeInTheDocument()
+
+  rerender(<Footer lang="en" forecastShown />)
+  expect(screen.getByText(/^Rates marked Beta are calculated/)).toBeInTheDocument()
 })
 
 test("고시일을 모르면 그 줄을 비워 두지 않고 뺀다", () => {

@@ -46,7 +46,7 @@ export default function RateChart({
   rates: Rate[]
   today: string
   lang?: Lang
-  /** 다음에 바뀌는 적용환율 예상(한국어판만). null 이면 점을 그리지 않는다. */
+  /** 다음에 바뀌는 적용환율 예상. null 이면 점을 그리지 않는다. */
   forecast?: number | null
   /** 그 예상이 적용되는 날(가리킬 때 라벨). 금요일이면 화요일이다. */
   forecastDate?: string
@@ -186,10 +186,10 @@ export default function RateChart({
             role="img"
             aria-label={t(
               `적용환율 추이, 최저 ${formatRate(lowest)} 최고 ${formatRate(highest)}${showForecast ? `, ${formatDayLabel(forecastDate)} 예상 ${formatRate(forecast)}` : ""}`,
-              `Duty free rate history, low ${formatRate(lowest)}, high ${formatRate(highest)}`,
-              `免税店レートの推移、最低 ${formatRate(lowest)}、最高 ${formatRate(highest)}`,
-              `免税店汇率走势，最低 ${formatRate(lowest)}，最高 ${formatRate(highest)}`,
-              `免稅店匯率走勢，最低 ${formatRate(lowest)}，最高 ${formatRate(highest)}`,
+              `Duty free rate history, low ${formatRate(lowest)}, high ${formatRate(highest)}${showForecast ? `, estimate for ${formatDayLabel(forecastDate, lang)} ${formatRate(forecast)}` : ""}`,
+              `免税店レートの推移、最低 ${formatRate(lowest)}、最高 ${formatRate(highest)}${showForecast ? `、${formatDayLabel(forecastDate, lang)}の予想 ${formatRate(forecast)}` : ""}`,
+              `免税店汇率走势，最低 ${formatRate(lowest)}，最高 ${formatRate(highest)}${showForecast ? `，${formatDayLabel(forecastDate, lang)}预估 ${formatRate(forecast)}` : ""}`,
+              `免稅店匯率走勢，最低 ${formatRate(lowest)}，最高 ${formatRate(highest)}${showForecast ? `，${formatDayLabel(forecastDate, lang)}預估 ${formatRate(forecast)}` : ""}`,
             )}
             onMouseMove={(event) => pointAt(event.clientX, event.currentTarget)}
             onMouseLeave={() => setHover(null)}
@@ -269,7 +269,7 @@ export default function RateChart({
                   className="text-sub"
                 />
                 <text x={x(visible.length)} y={HEIGHT - 8} textAnchor="middle" className="fill-sub text-[10px]">
-                  예상
+                  {t("예상", "Est.", "予想", "预估", "預估")}
                 </text>
               </g>
             )}
@@ -361,7 +361,7 @@ export default function RateChart({
               <span className="text-[12px] text-muted">
                 {formatDayLabel(hovered.date, lang)}
                 {hovered.estimate
-                  ? " · 예상"
+                  ? t(" · 예상", " · Est.", " · 予想", " · 预估", " · 預估")
                   : hovered.date > today
                     ? t(" · 내일", " · Tomorrow", " · 明日", " · 明天", " · 明天")
                     : ""}

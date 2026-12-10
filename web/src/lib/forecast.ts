@@ -1,3 +1,4 @@
+import { pick, type Lang } from "./format"
 import { isBusinessDay, nextFixingDate } from "./freshness"
 import { isTomorrowConfirmed, nextDay, type Rate } from "./rates"
 
@@ -76,6 +77,8 @@ export function dayAfter(
 }
 
 /** 셋째 칸 이름. 달력상 모레면 "모레", 아니면(금·토요일 → 화요일) null 이라 날짜만 쓴다. */
-export function aheadName(today: string, date: string): string | null {
-  return date === nextDay(nextDay(today)) ? "모레" : null
+export function aheadName(today: string, date: string, lang: Lang = "ko"): string | null {
+  return date === nextDay(nextDay(today))
+    ? pick(lang)("모레", "Day after tomorrow", "明後日", "后天", "後天")
+    : null
 }

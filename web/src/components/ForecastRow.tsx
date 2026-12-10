@@ -1,6 +1,6 @@
-import { Fragment } from "react"
+import { Fragment, type ReactNode } from "react"
 
-import { formatDayLabel, formatRate } from "../lib/format"
+import { formatDayLabel, formatRate, pick, type Lang } from "../lib/format"
 import { aheadName, type DayAfter } from "../lib/forecast"
 import { nextDay } from "../lib/rates"
 
@@ -27,7 +27,7 @@ function Pill({ delta, className }: { delta: number; className: string }) {
 }
 
 /**
- * 오늘 · 내일 · 모레. 한국어판에서 셋째 칸을 보여줄 수 있을 때만 쓴다.
+ * 오늘 · 내일 · 모레. 셋째 칸을 보여줄 수 있을 때만 쓴다(모든 언어).
  * 금·토요일에는 셋째 칸이 모레가 아니라 화요일이라 이름 없이 날짜만 쓴다.
  * 셋째 칸은 예상(Beta) 또는 계산 전(시각 안내)이다.
  *
@@ -41,29 +41,43 @@ export default function ForecastRow({
   todayRate,
   tomorrowRate,
   dayAfter,
+  lang = "ko",
+  convert = () => null,
 }: {
   today: string
   todayRate: number
   tomorrowRate: number
   dayAfter: DayAfter
+  lang?: Lang
+  /** 숫자 밑 현지 통화 환산 줄(일본어·중국어판). 없으면 null. */
+  convert?: (krw: number) => ReactNode
 }) {
+  const t = pick(lang)
+  const day = (iso: string) => formatDayLabel(iso, lang)
   const tomorrow = nextDay(today)
   const rows = [
-    { name: "오늘", iso: today, rate: todayRate, delta: null, beta: false },
-    { name: "내일", iso: tomorrow, rate: tomorrowRate, delta: diff(tomorrowRate, todayRate), beta: false },
+    { name: t("오늘", "Today", "今日", "今天", "今天"), iso: today, rate: todayRate, delta: null, beta: false },
+    { name: t("내일", "Tomorrow", "明日", "明天", "明天"), iso: tomorrow, rate: tomorrowRate, delta: diff(tomorrowRate, todayRate), beta: false },
     {
-      name: aheadName(today, dayAfter.date),
+      name: aheadName(today, dayAfter.date, lang),
       iso: dayAfter.date,
       rate: dayAfter.kind === "pending" ? null : dayAfter.value,
       delta: dayAfter.kind === "pending" ? null : diff(dayAfter.value, tomorrowRate),
       beta: true,
     },
   ]
-  const wait = dayAfter.kind === "pending" ? (dayAfter.late ? "곧 표시됩니다" : `${dayAfter.at}에 표시됩니다`) : ""
+  const wait =
+    dayAfter.kind !== "pending"
+      ? ""
+      : dayAfter.late
+        ? t("곧 표시됩니다", "Coming soon", "まもなく表示されます", "即将显示", "即將顯示")
+        : t(`${dayAfter.at}에 표시됩니다`, `Shown at ${dayAfter.at}`, `${dayAfter.at}に表示されます`, `${dayAfter.at}显示`, `${dayAfter.at}顯示`)
+  const converted = (krw: number | null) => (krw === null ? null : convert(krw))
 
   return (
     <>
-      <div className="mx-auto hidden max-w-page items-start justify-center gap-5 lg:flex">
+      {/* 환산 줄은 흐름 밖(h-0)이라 그 높이를 pb-7 로 비운다. TodayTomorrow 의 두 칸과 같은 방식이다. */}
+      <div className={`mx-auto hidden max-w-page items-start justify-center gap-5 lg:flex ${converted(todayRate) ? "pb-7" : ""}`}>
         {rows.map((row) => (
           <Fragment key={row.iso}>
             {row.iso !== today && (
@@ -80,7 +94,7 @@ export default function ForecastRow({
                 {/* Beta 는 날짜 바로 위 가운데에 띄운다. 흐름 밖이라 칸 폭에 안 들어가고, 중심선 위에 얹혀
                     날짜·값 중심이 항상 같다. */}
                 <span className="relative">
-                  {row.name ? `${row.name} · ${formatDayLabel(row.iso)}` : formatDayLabel(row.iso)}
+                  {row.name ? `${row.name} · ${day(row.iso)}` : day(row.iso)}
                   {row.beta && (
                     <span className="absolute bottom-full left-1/2 mb-px -translate-x-1/2 text-[11px] font-semibold leading-none tracking-[0.04em] text-muted">
                       Beta
@@ -95,6 +109,11 @@ export default function ForecastRow({
                   {formatRate(row.rate)}
                 </div>
               )}
+              {converted(row.rate) && (
+                <div className="h-0">
+                  <div className="whitespace-nowrap pt-2 text-[14px] tabular-nums text-muted">{converted(row.rate)}</div>
+                </div>
+              )}
             </div>
           </Fragment>
         ))}
@@ -104,18 +123,24 @@ export default function ForecastRow({
         {rows.map((row) => (
           <div key={row.iso} className="flex h-[72px] items-center justify-between border-b border-rule last:border-b-0">
             <div>
-              <div className="text-[15px] font-medium">
-                {row.name ?? formatDayLabel(row.iso)}
+              {/* 영어 "Day after tomorrow" 는 좁은 폭에서 두 줄로 접힌다. leading-tight 로 72px 안에 둔다. */}
+              <div className="text-[15px] font-medium leading-tight">
+                {row.name ?? day(row.iso)}
                 {row.beta && BETA}
               </div>
-              {row.name && <div className="mt-0.5 text-[13px] text-muted">{formatDayLabel(row.iso)}</div>}
+              {row.name && <div className="mt-0.5 text-[13px] text-muted">{day(row.iso)}</div>}
             </div>
             <div className="flex items-center gap-2.5">
               {row.delta !== null && <Pill delta={row.delta} className="px-2.5 py-[3px] text-[13px]" />}
               {row.rate === null ? (
                 <span className="text-[15px] text-muted">{wait}</span>
               ) : (
-                <span className={`text-[34px] ${NUMBER}`}>{formatRate(row.rate)}</span>
+                <div className="text-right">
+                  <div className={`text-[34px] ${NUMBER}`}>{formatRate(row.rate)}</div>
+                  {converted(row.rate) && (
+                    <div className="mt-1 whitespace-nowrap text-[12px] tabular-nums text-muted">{converted(row.rate)}</div>
+                  )}
+                </div>
               )}
             </div>
           </div>

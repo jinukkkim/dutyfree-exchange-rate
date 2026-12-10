@@ -67,8 +67,8 @@ export default function App() {
   // lang="ko" 인 index.html 을 받으므로, 스크린리더·번역기가 본문을 한국어로 읽지 않게 맞춘다.
   document.documentElement.lang = lang
   const isGuide = route.replace(/^\/(en|ja|zh-Hans|zh-Hant)(?=\/|$)/, "") === "/guide"
-  // 모레(다음에 바뀌는 환율) 예상은 한국어 홈에만 둔다. 다른 언어판의 문구는 따로 정해야 한다.
-  const tomorrowAfter = lang === "ko" && !isGuide ? dayAfter(forecasts, rates, today, minutesKst()) : null
+  // 모레(다음에 바뀌는 환율) 예상은 모든 언어 홈에 둔다. 가이드에는 숫자가 없다.
+  const tomorrowAfter = !isGuide ? dayAfter(forecasts, rates, today, minutesKst()) : null
   const forecast = tomorrowAfter?.kind === "forecast" ? tomorrowAfter.value : null
   // 가이드에는 환산할 숫자가 없으니 푸터의 환산 안내도 뺀다.
   const yen = lang === "ja" && !isGuide ? latestYen(jpyCsv, today) : null
