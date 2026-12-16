@@ -25,6 +25,7 @@ import subprocess
 import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from time import sleep
 
 import httpx
 
@@ -58,6 +59,24 @@ OVERLAP_DAYS = 10
 FORECAST_AFTER = time(15, 35)  # 체결 구간 마감(15:30) 뒤 마지막 봉이 확정될 시간
 STALE_AFTER_DAYS = 7  # 한국 최장 연휴가 설·추석 + 주말로 5일 안팎이다
 TIMEOUT = httpx.Timeout(45.0)
+USD_RETRY_WAITS = (5, 20)  # 초. 다음 시도 전에 쉬는 시간이고, 개수가 곧 재시도 횟수다
+
+
+def fetch_usd(client: httpx.Client, start: date, end: date) -> list[tuple[date, float]]:
+    """달러 매매기준율. 원본이 가끔 302·5xx 를 주거나 응답을 끌어서 몇 번 더 묻는다.
+
+    엔·대만달러 조회는 재시도하지 않는다. 실패해도 경고로 끝나고 다음 회차가 채우는
+    값인데, 원본이 느린 날 그 재시도가 작업 제한 10분을 다 쓰면 달러까지 저장되지
+    않는다. 연결 실패(ConnectError·ConnectTimeout)를 뺀 것도 같은 이유다 —
+    HTTPTransport(retries=3) 가 이미 재시도했다.
+    """
+    for wait in USD_RETRY_WAITS:
+        try:
+            return smbs.fetch_window(client, start, end)
+        except (httpx.HTTPStatusError, httpx.ReadTimeout, httpx.ReadError, httpx.RemoteProtocolError) as exc:
+            print(f"WARN smbs usd failed, retrying in {wait}s: {exc}", file=sys.stderr)
+            sleep(wait)
+    return smbs.fetch_window(client, start, end)
 
 
 def fetch_jpy(client: httpx.Client, start: date, end: date) -> list[tuple[date, float]] | None:
@@ -192,11 +211,12 @@ def main() -> int:
     collected_at = now.isoformat(timespec="seconds")
 
     # 재시도가 없으면 원본의 순간 장애가 그대로 실패가 된다. 하루 1회일 때는
-    # 넘어갈 만했지만 매시간이면 딸꾹질 한 번이 실패 메일 한 통이다.
+    # 넘어갈 만했지만 매시간이면 딸꾹질 한 번이 실패 메일 한 통이다. 여기의 retries 는
+    # 연결 실패만 다시 시도한다. 302·5xx·응답 지연은 fetch_usd 가 맡는다.
     with httpx.Client(timeout=TIMEOUT, transport=httpx.HTTPTransport(retries=3)) as client:
         start = today - timedelta(days=OVERLAP_DAYS)
         try:
-            fetched = smbs.fetch_window(client, start, today)
+            fetched = fetch_usd(client, start, today)
         except (httpx.HTTPError, smbs.ParseError) as exc:
             print(f"FATAL collection failed: {exc}", file=sys.stderr)
             return 1

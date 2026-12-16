@@ -330,3 +330,46 @@ def test_corrupt_forecast_csv_is_left_alone(tmp_path, monkeypatch, capsys, broke
     assert collect.fetch_forecast(_forecast_client(_day_payload(TODAY))(), TODAY, AFTER, {TODAY}) is None
     assert "WARN forecast unavailable" in capsys.readouterr().err
     assert path.read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize("hiccup", [
+    httpx.Response(302, headers={"Location": "/002553357049/ExRate/StdExRate_xml.jsp"}),
+    httpx.Response(503),
+    httpx.ReadTimeout("timed out"),
+])
+def test_usd_fetch_retries_a_source_hiccup(monkeypatch, hiccup):
+    """2026-12-09~16 에 302 한 번이 실패 메일 한 통이 된 일이 세 번 있었다."""
+    waits = []
+    monkeypatch.setattr(collect, "sleep", waits.append)
+    replies = [hiccup, httpx.Response(200, content=b"<set label='26.12.16' value='1335.7'/>")]
+
+    def handle(_):
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        rows = collect.fetch_usd(client, date(2026, 12, 6), date(2026, 12, 16))
+
+    assert rows == [(date(2026, 12, 16), 1335.7)]
+    assert waits == [collect.USD_RETRY_WAITS[0]]
+
+
+@pytest.mark.parametrize("error, attempts", [
+    (httpx.ReadTimeout("timed out"), 3),
+    # 연결 실패는 HTTPTransport(retries=3) 가 이미 재시도했다. 또 곱하면 10분 제한에 닿는다.
+    (httpx.ConnectTimeout("timed out"), 1),
+])
+def test_usd_fetch_gives_up_on_a_lasting_outage(monkeypatch, error, attempts):
+    calls = []
+    monkeypatch.setattr(collect, "sleep", lambda _: None)
+
+    def handle(request):
+        calls.append(request)
+        raise error
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        with pytest.raises(type(error)):
+            collect.fetch_usd(client, date(2026, 12, 6), date(2026, 12, 16))
+    assert len(calls) == attempts
