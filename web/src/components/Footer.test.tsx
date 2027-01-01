@@ -40,10 +40,10 @@ test("모레 예상이 화면에 있을 때만 그 값의 성격을 밝힌다", 
   expect(screen.queryByText(/Beta 값/)).not.toBeInTheDocument()
 
   rerender(<Footer forecastShown />)
-  expect(screen.getByText(/Beta 표시 환율은 .* 계산한 값이므로 실제 고시된 환율과 다를 수 있습니다/)).toBeInTheDocument()
+  expect(screen.getByText(/Beta 표시 환율은 .*오후 4시 시간가중평균환율\(TWAP\)이므로 실제 고시된 환율과 다를 수 있습니다/)).toBeInTheDocument()
 
   rerender(<Footer lang="en" forecastShown />)
-  expect(screen.getByText(/^Rates marked Beta are calculated/)).toBeInTheDocument()
+  expect(screen.getByText(/^Rates marked Beta are the 4:00 p\.m\./)).toBeInTheDocument()
 })
 
 test("고시일을 모르면 그 줄을 비워 두지 않고 뺀다", () => {

@@ -99,11 +99,11 @@ export default function Footer({
       {forecastShown && (
         <p className="mx-auto mt-1 max-w-page text-xs text-muted">
           {t(
-            "Beta 표시 환율은 가장 최근 영업일 09:00~15:30 시장 거래를 바탕으로 계산한 값이므로 실제 고시된 환율과 다를 수 있습니다.",
-            "Rates marked Beta are calculated from market trades between 9:00 and 15:30 Korea time on the most recent business day, so they may differ from the published rate.",
-            "Beta表示のレートは、直近の営業日の韓国時間9:00〜15:30の市場取引をもとに計算した値のため、実際に公表されるレートと異なる場合があります。",
-            "标有Beta的汇率根据最近一个营业日韩国时间9:00至15:30的市场交易计算得出，可能与实际公布的汇率不同。",
-            "標有Beta的匯率根據最近一個營業日韓國時間9:00至15:30的市場交易計算得出，可能與實際公布的匯率不同。",
+            "Beta 표시 환율은 가장 최근 영업일의 오후 4시 시간가중평균환율(TWAP)이므로 실제 고시된 환율과 다를 수 있습니다.",
+            "Rates marked Beta are the 4:00 p.m. (Korea time) time-weighted average rate (TWAP) of the most recent business day, so they may differ from the published rate.",
+            "Beta表示のレートは、直近の営業日の韓国時間午後4時の時間加重平均レート(TWAP)のため、実際に公表されるレートと異なる場合があります。",
+            "标有Beta的汇率为最近一个营业日韩国时间下午4点的时间加权平均汇率（TWAP），可能与实际公布的汇率不同。",
+            "標有Beta的匯率為最近一個營業日韓國時間下午4點的時間加權平均匯率（TWAP），可能與實際公布的匯率不同。",
           )}
         </p>
       )}

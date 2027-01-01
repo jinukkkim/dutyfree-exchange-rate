@@ -80,8 +80,13 @@ test("오늘 고시가 없거나 데이터가 낡았으면 숨긴다 — 내일 
   expect(dayAfter(parseForecasts(CSV), stale, "2026-12-09", AFTER)).toBeNull()
 })
 
-test("TWAP 전환(2027-01-01)·휴장일 목록 밖에 걸리는 예상은 숨긴다", () => {
-  const rates = rows(["2026-12-30", 1316.8], ["2026-12-31", 1316.8])
-  expect(dayAfter(fc(["2026-12-30", 1320]), rates, "2026-12-30", AFTER)).toEqual({ kind: "forecast", date: "2027-01-01", value: 1320 })
-  expect(dayAfter(fc(["2026-12-31", 1320]), rates, "2026-12-31", AFTER)).toBeNull()
+test("TWAP 전환과 새해 휴장을 넘어 첫 고시(01-04) 다음 날 값을 보여 준다", () => {
+  const rates = rows(["2026-12-31", 1334.8])
+  for (const today of ["2026-12-31", "2027-01-01", "2027-01-03"]) {
+    expect(dayAfter(fc(["2026-12-31", 1328.8]), rates, today, AFTER)).toEqual({ kind: "forecast", date: "2027-01-05", value: 1328.8 })
+  }
+})
+
+test("휴장일 목록 밖(2028)에 걸리는 예상은 숨긴다", () => {
+  expect(dayAfter(fc(["2027-12-31", 1320]), rows(["2027-12-31", 1316.8]), "2027-12-31", AFTER)).toBeNull()
 })

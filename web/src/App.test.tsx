@@ -131,7 +131,7 @@ test("한국어 가이드는 기준환율 설명 아래 차트와 바로 뒤의 
   expect(screen.getByText(/현재 적용값을 보장하지 않습니다/)).toBeInTheDocument()
   const explanation = screen.getByRole("heading", { name: "면세점 기준환율은 다른 이야기입니다" })
   const chart = screen.getByRole("img", { name: "면세점 기준환율(국산품용) 변경 추이" })
-  const nextSection = screen.getByRole("heading", { name: "2027년부터 산출 방식이 바뀝니다" })
+  const nextSection = screen.getByRole("heading", { name: "2027년부터 산출 방식이 바뀌었습니다" })
   expect(explanation.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(chart.compareDocumentPosition(nextSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(table.closest("details")).toBe(chart.closest("figure")!.nextElementSibling)
