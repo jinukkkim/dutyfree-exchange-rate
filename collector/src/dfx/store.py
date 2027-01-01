@@ -174,6 +174,8 @@ def write_seen(path: Path, seen: dict[date, tuple[float, str]]) -> None:
 
 # 모레 적용환율 예상. 체결일 하나당 한 줄이고, 한번 적은 행은 다시 쓰지 않는다 —
 # 다시 쓰면 "그때 낸 예상" 이 "나중에 고친 예상" 이 되어 정확도 기록의 의미가 사라진다.
+# bars 는 평균에 쓴 시세 개수다. 2026년 행은 Yahoo 5분봉 78개, 2027년 고시분부터는 16시 TWAP
+# 한 개라 1 이다.
 # computed_at 이 실제 고시(자정 무렵)보다 앞서는지가 곧 사전 예상이라는 증거다.
 FORECAST_HEADER = ["trade_date", "forecast", "bars", "computed_at"]
 

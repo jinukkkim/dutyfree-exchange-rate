@@ -1,8 +1,8 @@
 """수집 엔트리포인트. GitHub Actions 가 매시간 호출한다.
 
 규정상 고시는 "영업일 1회 08:00" 이지만 그것은 제도상의 시각이고, 값은 훨씬 먼저
-원본에 올라온다 — 직전 영업일 09:00~15:30 체결분의 가중평균이므로 15:30 이면 이미
-계산이 끝난 값이다. 실제로 2026-09-21(월) 고시치는 그날 03:08 에 이미 조회됐다.
+원본에 올라온다 — 직전 영업일 16시 TWAP(2026년까지는 09:00~15:30 가중평균)이므로
+전날 오후면 이미 계산이 끝난 값이다. 실제로 2026-09-21(월) 고시치는 그날 03:08 에 이미 조회됐다.
 
 적용환율은 00시에 전환되므로, 하루 한 번 09:00 에만 받으면 이미 확정된 내일치를
 최대 17시간 동안 "예상" 으로 표시하게 된다. 이 프로젝트의 주장이 "예측이 아니다"
@@ -12,8 +12,7 @@
 날짜와 값만 주고 공표 시각을 주지 않으므로 과거 데이터로는 영영 알 수 없다.
 대신 upsert 가 값이 안 바뀐 행을 건드리지 않으므로 `collected_at` 이 곧 "그 값을
 처음 본 시각" 이 되고, 매시간 돌리면 그것이 ±1시간 정밀도의 공표 시각 관측치가
-된다. 몇 주 쌓인 뒤에 창을 좁힐지 정하면 된다. 2027-01-01 에 산출식이 TWAP(16:00
-기준)로 바뀌므로, 지금 창을 박아두면 어차피 그때 틀린 창이 된다.
+된다. 몇 주 쌓인 뒤에 창을 좁힐지 정하면 된다.
 
 하루치가 아니라 최근 10일을 겹쳐 받는다. 장애나 연휴로 빠진 날이 자동으로 메워지고,
 과거 값이 정정되면 그때 드러난다.
@@ -56,7 +55,7 @@ REFERENCE_PATH = REPO_ROOT / "data" / "reference.csv"
 FORECAST_PATH = REPO_ROOT / "data" / "forecast.csv"
 
 OVERLAP_DAYS = 10
-FORECAST_AFTER = time(15, 35)  # 체결 구간 마감(15:30) 뒤 마지막 봉이 확정될 시간
+FORECAST_AFTER = time(16, 3)  # 16시 TWAP 창(15:57:30~16:02:30)이 닫힌 뒤
 STALE_AFTER_DAYS = 7  # 한국 최장 연휴가 설·추석 + 주말로 5일 안팎이다
 TIMEOUT = httpx.Timeout(45.0)
 USD_RETRY_WAITS = (5, 20)  # 초. 다음 시도 전에 쉬는 시간이고, 개수가 곧 재시도 횟수다
@@ -177,28 +176,28 @@ def record_ecos(
 
 def fetch_forecast(
     client: httpx.Client, today: date, now: datetime, fixing_dates: set[date]
-) -> tuple[float, int] | None:
-    """오늘 체결분으로 낸 모레 예상. 낼 때가 아니거나 실패하면 None.
+) -> float | None:
+    """오늘 16시 TWAP 으로 낸 모레 예상. 낼 때가 아니거나 실패하면 None.
 
-    ssgdfs·ECOS 와 같은 이유로 실패해도 수집을 막지 않는다. 비공식 소스라 429 나
+    ssgdfs·ECOS 와 같은 이유로 실패해도 수집을 막지 않는다. 화면용 엔드포인트라
     형식 변경이 언제든 있고, 예상이 없어도 사이트는 확정치만으로 정상이다.
 
     휴장일은 오늘자 고시가 있는지로 가린다. 고시는 영업일 08:00 에만 나오므로 오늘
-    고시가 있으면 오늘은 영업일이다. Yahoo 는 한국 휴장일에도 거래돼서, 거르지 않으면
-    추석·대체공휴일에 엉뚱한 평균이 적힌다(백테스트의 큰 오차 3건이 전부 그랬다).
+    고시가 있으면 오늘은 영업일이다. smbs 는 휴장일에도 직전 값을 이어서 16시 칸을
+    채우므로(2026-12-25 로 확인), 거르지 않으면 고시와 무관한 값이 적힌다.
     공휴일 달력을 따로 두지 않는 것도 fixing_for 와 같은 발상이다.
 
-    15:35 이후 회차가 하루 여덟 번 있으므로(16:17 ~ 23:17) 한 번 놓쳐도 그날 안에
-    채워진다. 이미 적힌 날은 Yahoo 를 다시 치지 않는다.
+    16:03 이후 회차가 하루 여덟 번 있으므로(16:17 ~ 23:17) 한 번 놓쳐도 그날 안에
+    채워진다. 16시 값이 아직 안 올라왔을 때도 같다. 이미 적힌 날은 다시 묻지 않는다.
     """
     if today not in fixing_dates or now.time() < FORECAST_AFTER:
         return None
     try:
         if today in read_forecast(FORECAST_PATH):
             return None
-        response = client.get(forecast.URL, headers=HEADERS)
+        response = client.get(forecast.URL_TEMPLATE.format(day=today.isoformat()), headers=HEADERS)
         response.raise_for_status()
-        return forecast.window_mean(response.json(), today)
+        return forecast.parse(response.content)
     except (httpx.HTTPError, ValueError, TypeError, OSError, KeyError, csv.Error, forecast.ForecastError) as exc:
         # 손상된 forecast.csv 도 여기서 걸러 본 수집을 막지 않는다. 덮어쓰지 않는다.
         print(f"WARN forecast unavailable: {exc}", file=sys.stderr)
@@ -319,8 +318,7 @@ def main() -> int:
         paths.append(str(REFERENCE_PATH))
 
     if forecast_row:
-        value, bars = forecast_row
-        write_forecast(FORECAST_PATH, {**read_forecast(FORECAST_PATH), today: (value, bars, collected_at)})
+        write_forecast(FORECAST_PATH, {**read_forecast(FORECAST_PATH), today: (forecast_row, 1, collected_at)})
         paths.append(str(FORECAST_PATH))
 
     subprocess.run(["git", "add", *paths], cwd=REPO_ROOT, check=True)

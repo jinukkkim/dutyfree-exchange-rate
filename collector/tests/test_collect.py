@@ -251,20 +251,16 @@ def _forecast_client(payload=None, status=200):
 
         def get(self, url, headers=None):
             Client.calls += 1
+            Client.url = url
             request = httpx.Request("GET", url)
             if payload is None:
                 raise httpx.ConnectError("down", request=request)
-            return httpx.Response(status, json=payload, request=request)
+            return httpx.Response(status, text=payload, request=request)
 
     return Client
 
 
-def _day_payload(day, bars=78, start=time(9, 0)):
-    first = int(datetime.combine(day, start, KST).timestamp())
-    return {"chart": {"result": [{
-        "timestamp": [first + 300 * i for i in range(bars)],
-        "indicators": {"quote": [{"close": [1300.0 + i for i in range(bars)]}]},
-    }]}}
+TWAP_XML = "<set label='16' value='1328.8' toolText='16:00, 1328.8' />"
 
 
 TODAY = date(2026, 9, 21)
@@ -275,10 +271,10 @@ def test_forecast_is_recorded_alone_and_committed(run):
     """모레 예상만 새로 생긴 회차. 이 한 줄이 쌓여서 정확도 기록이 된다."""
     log = run(
         [(date(2026, 9, 17), 1368.3), (date(2026, 9, 18), 1380.3)],
-        forecast_row=(1311.2345, 78),
+        forecast_row=1311.2,
     )
     value, bars, computed_at = log["forecast"][TODAY]
-    assert (round(value, 2), bars) == (1311.23, 78) and computed_at.startswith("20")
+    assert (value, bars) == (1311.2, 1) and computed_at.startswith("20")
     assert log["git"] == ["add", "commit", "pull", "push"]
     assert any(p.endswith("forecast.csv") for p in log["cmds"][0][2:])
     assert log["cmds"][1][-1] == "data(collect): day-after forecast from 2026-09-21 trading"
@@ -288,28 +284,27 @@ def test_forecast_never_overwrites_a_recorded_day(tmp_path, monkeypatch):
     path = tmp_path / "forecast.csv"
     write_forecast(path, {TODAY: (1311.0, 78, "2026-09-21T16:17:00+09:00")})
     monkeypatch.setattr(collect, "FORECAST_PATH", path)
-    client = _forecast_client(_day_payload(TODAY))
+    client = _forecast_client(TWAP_XML)
     assert collect.fetch_forecast(client(), TODAY, AFTER, {TODAY}) is None
-    assert client.calls == 0  # 이미 적은 날은 Yahoo 를 다시 치지 않는다
+    assert client.calls == 0  # 이미 적은 날은 다시 묻지 않는다
 
 
 def test_forecast_waits_for_the_close_and_skips_holidays(tmp_path, monkeypatch):
-    """휴장일에는 고시가 없다 — Yahoo 는 거래해도 그날 평균은 고시치와 무관하다."""
+    """휴장일에는 고시가 없다 — smbs 가 16시 칸을 직전 값으로 채워도 고시치와 무관하다."""
     monkeypatch.setattr(collect, "FORECAST_PATH", tmp_path / "forecast.csv")
-    client = _forecast_client(_day_payload(TODAY))
+    client = _forecast_client(TWAP_XML)
     before = datetime(2026, 9, 21, 15, 17, tzinfo=KST)
     assert collect.fetch_forecast(client(), TODAY, before, {TODAY}) is None
     assert collect.fetch_forecast(client(), TODAY, AFTER, {date(2026, 9, 18)}) is None
     assert client.calls == 0
-    value, bars = collect.fetch_forecast(client(), TODAY, AFTER, {TODAY})
-    assert bars == 78 and value == pytest.approx(1338.5)
+    assert collect.fetch_forecast(client(), TODAY, AFTER, {TODAY}) == 1328.8
+    assert client.url.endswith("arr_value=2026-09-21")
 
 
 @pytest.mark.parametrize(
     "client",
-    [_forecast_client(None), _forecast_client({}, status=200), _forecast_client({}, status=429),
-     _forecast_client(_day_payload(TODAY, bars=30))],
-    ids=["network", "bad-shape", "429", "too-few-bars"],
+    [_forecast_client(None), _forecast_client("<html/>"), _forecast_client(TWAP_XML, status=503)],
+    ids=["network", "no-16h-value", "503"],
 )
 def test_forecast_failure_is_a_warning_not_an_error(tmp_path, monkeypatch, capsys, client):
     monkeypatch.setattr(collect, "FORECAST_PATH", tmp_path / "forecast.csv")
@@ -327,7 +322,7 @@ def test_corrupt_forecast_csv_is_left_alone(tmp_path, monkeypatch, capsys, broke
     text = "trade_date,forecast,bars,computed_at\n" + broken
     path.write_text(text, encoding="utf-8")
     monkeypatch.setattr(collect, "FORECAST_PATH", path)
-    assert collect.fetch_forecast(_forecast_client(_day_payload(TODAY))(), TODAY, AFTER, {TODAY}) is None
+    assert collect.fetch_forecast(_forecast_client(TWAP_XML)(), TODAY, AFTER, {TODAY}) is None
     assert "WARN forecast unavailable" in capsys.readouterr().err
     assert path.read_text(encoding="utf-8") == text
 
