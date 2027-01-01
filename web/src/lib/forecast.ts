@@ -34,8 +34,8 @@ export function parseForecasts(csv: string): Forecast[] {
 export const FORECAST_SHOWN_AT = "16:20"
 
 export type DayAfter =
-  | { kind: "forecast"; date: string; value: number } // 체결 평균으로 낸 예상
-  | { kind: "pending"; date: string; at: string; late: boolean } // 오늘 체결분 계산 전
+  | { kind: "forecast"; date: string; value: number } // 16시 TWAP 으로 낸 예상
+  | { kind: "pending"; date: string; at: string; late: boolean } // 오늘 16시 값 수집 전
 
 /**
  * 다음에 바뀌는 환율과 그 값이 처음 적용되는 날(date). 보여줄 수 없으면 null.
