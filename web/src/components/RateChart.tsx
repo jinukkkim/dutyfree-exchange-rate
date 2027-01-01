@@ -166,7 +166,7 @@ export default function RateChart({
       : hover < visible.length
         ? visible[hover]
         : showForecast && hover === visible.length
-          ? { date: forecastDate, rate: forecast, method: "MAR", estimate: true }
+          ? { date: forecastDate, rate: forecast, method: "TWAP", estimate: true }
           : null
 
   // 오늘 표시는 가장 짧은 구간에만 둔다. 반 년 이상을 펼치면 오른쪽 끝이

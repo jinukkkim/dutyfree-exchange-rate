@@ -234,12 +234,12 @@ test("내일 하루만 적용되는 평일에는 기간을 적지 않는다", ()
 })
 
 test("휴장일 목록이 덮지 못하는 기간은 약속하지 않는다", () => {
-  // 12-31 고시 다음 고시일은 2027 년이다. 목록이 없으니 날짜를 모른다.
+  // 12-31(금) 고시 다음 고시일은 2028 년이다. 목록이 없으니 날짜를 모른다.
   const yearEnd = parseRates(`fix_date,rate,method,source,collected_at
-2026-12-30,1340,MAR,smbs,2026-12-30T09:00:00+09:00
-2026-12-31,1350,MAR,smbs,2026-12-31T09:00:00+09:00
+2027-12-30,1340,TWAP,smbs,2027-12-30T09:00:00+09:00
+2027-12-31,1350,TWAP,smbs,2027-12-31T09:00:00+09:00
 `)
-  render(<TodayTomorrow rates={yearEnd} today="2026-12-31" />)
+  render(<TodayTomorrow rates={yearEnd} today="2027-12-31" />)
 
   expect(screen.getByText("1,350.00")).toBeInTheDocument()
   expect(screen.queryByText(/까지 적용됩니다/)).not.toBeInTheDocument()
@@ -300,12 +300,12 @@ test("오늘·내일 값이 다른 월요일에는 아무것도 적지 않는다
 })
 
 test("휴장일 목록 밖의 일요일에는 \"내일까지\"를 약속하지 않는다", () => {
-  // 2027 휴장일 목록이 없어 01-04(월)가 고시일인지 모른다. 값은 보여주되 기간은 적지 않는다.
+  // 2028 휴장일 목록이 없어 01-03(월)이 고시일인지 모른다. 값은 보여주되 기간은 적지 않는다.
   const newYear = parseRates(`fix_date,rate,method,source,collected_at
-2026-12-31,1350,MAR,smbs,2026-12-31T09:00:00+09:00
-2027-01-01,1352,MAR,smbs,2027-01-01T09:00:00+09:00
+2027-12-30,1350,TWAP,smbs,2027-12-30T09:00:00+09:00
+2027-12-31,1352,TWAP,smbs,2027-12-31T09:00:00+09:00
 `)
-  render(<TodayTomorrow rates={newYear} today="2027-01-03" />)
+  render(<TodayTomorrow rates={newYear} today="2028-01-02" />)
 
   expect(screen.getAllByText("1,352.00")).toHaveLength(2)
   expect(screen.queryByText(/적용됩니다/)).not.toBeInTheDocument()
